@@ -21,3 +21,5 @@ internal actual fun playerKeyOf(event: KeyEvent): PlayerKey? {
 
 	return defaultInputAdapter().toPlayerKey(event.nativeKeyEvent.keyCode)
 }
+
+internal actual fun isRepeat(event: KeyEvent): Boolean = event.nativeKeyEvent.repeatCount > 0

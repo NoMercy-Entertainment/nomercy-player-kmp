@@ -159,10 +159,9 @@ public open class EqualizerPlugin(
 		persist()
 	}
 
-	// Built-ins first, then whatever the consumer added, in the order they added
-	// it. A menu that reordered itself as presets were saved would move the
-	// entry under a viewer's thumb between one press and the next.
-	public open fun presets(): List<EqPreset> = EqPresets.BUILTIN + store.customPresets()
+	// Replacing a built-in keeps its menu position. Removing the override reveals the original.
+	public open fun presets(): List<EqPreset> =
+		(EqPresets.BUILTIN + store.customPresets()).associateBy { it.name }.values.toList()
 
 	// A curve the listener built, kept under a name and stored with the rest.
 	//
@@ -186,13 +185,7 @@ public open class EqualizerPlugin(
 	// The whole curve at once, because choosing a preset is one decision. Sent
 	// band by band, a listener hears the chain reshape as a swoop.
 	public open fun preset(name: String) {
-		// Built-in by name first, then the custom catalogue — the web's
-		// resolution order, and the one that stops a saved preset shadowing a
-		// built-in a viewer expects to be able to get back to.
-		val preset: EqPreset =
-			EqPresets.byName(name)
-				?: store.customPresets().firstOrNull { it.name == name }
-				?: return
+		val preset: EqPreset = presets().firstOrNull { it.name == name } ?: EqPresets.byName(name) ?: return
 
 		current = preset.bands
 		chosenPreset = preset.name

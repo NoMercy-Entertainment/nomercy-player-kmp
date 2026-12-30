@@ -76,7 +76,7 @@ public class MpvAudioBackend internal constructor(
 
 	override fun volume(): Float = current.volume()
 
-	override fun volume(value: Float): Unit = current.volume(value)
+	override fun volume(value: Float): Unit = crossfader.volume(current, value)
 
 	// Mute is per mpv handle, so it follows both handles and the next standby.
 	private var muted: Boolean = false

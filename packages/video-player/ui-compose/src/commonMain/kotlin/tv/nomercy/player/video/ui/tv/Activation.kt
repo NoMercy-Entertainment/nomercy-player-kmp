@@ -9,21 +9,24 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 
+/** Selects on the press itself, once, also when focus moves to another row while the key is held. */
 internal class Activation {
 	private var held = false
 
 	fun handle(
-		key: Key,
-		type: KeyEventType,
+		event: KeyEvent,
 		onSelect: () -> Unit,
 	): Boolean {
-		if (key != Key.DirectionCenter && key != Key.Enter) return false
-		val pressed = type == KeyEventType.KeyDown
-		val activate = pressed && !held
+		if (event.key != Key.DirectionCenter && event.key != Key.Enter) return false
+		val pressed = event.type == KeyEventType.KeyDown
+		val isNewPress = pressed && !held && !isRepeat(event)
 		held = pressed
-		if (activate) onSelect()
+		if (isNewPress) onSelect()
 		return true
 	}
 }

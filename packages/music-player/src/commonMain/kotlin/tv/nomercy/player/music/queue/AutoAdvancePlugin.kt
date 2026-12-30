@@ -100,9 +100,20 @@ public open class AutoAdvancePlugin(
 
 	override fun use() {
 		on(CoreEvents.Ended) { if (opts.enabled) onEnded() }
+		on(CoreEvents.NextPrevented) { logRefusal("next", it) }
+		on(CoreEvents.PlayPrevented) { logRefusal("play", it) }
 		listenForFade()
 		listenForQueueChanges()
 		listenForPause()
+	}
+
+	private fun logRefusal(
+		action: String,
+		refusal: PreventedAction,
+	) {
+		if (refusal.source == autoAdvance.source) {
+			logger.warn("Automatic $action refused: ${refusal.reason}")
+		}
 	}
 
 	override fun dispose() {

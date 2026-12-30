@@ -188,8 +188,9 @@ class QueueFadesTest {
 			val commands = PlayerTransportCommands(rig.player, backgroundScope)
 			val session = MusicMediaSessionPlugin(commands) { NoSystemTransport() }
 			rig.player.addPlugin(session)
+			val outgoing = Song("a", "Dawn")
 			val incoming = Song("b", "Blue Sky")
-			rig.player.queue(listOf(Song("a", "Dawn"), incoming))
+			rig.player.queue(listOf(outgoing, incoming))
 			rig.player.item("a", autoplay = true)
 			rig.settle()
 			assertEquals("Dawn", session.metadata()?.title)
@@ -198,6 +199,12 @@ class QueueFadesTest {
 			assertEquals(listOf("a", "b"), rig.engine.audible())
 			assertEquals(incoming.name, session.metadata()?.title)
 			assertEquals(incoming.image, session.metadata()?.artworkUrl)
+			assertEquals(outgoing.id, rig.player.item()?.id)
+			rig.player.cancelCrossfade()
+			rig.settle()
+			assertEquals(listOf(outgoing.id), rig.engine.audible())
+			assertEquals(outgoing.name, session.metadata()?.title)
+			assertEquals(outgoing.image, session.metadata()?.artworkUrl)
 		}
 
 	// sound-queue/seek-back-clears-failed-fade

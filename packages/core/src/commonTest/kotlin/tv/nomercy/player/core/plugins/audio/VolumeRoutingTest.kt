@@ -65,6 +65,10 @@ class VolumeRoutingTest {
 		equalizer.addCustomPreset(EqPreset(name = name, bands = curve))
 		equalizer.preset(name)
 		assertEquals(curve, graph.installedBands)
+		assertEquals(curve, equalizer.presets().single { it.name == name }.bands)
+		equalizer.removePreset(name)
+		equalizer.preset(name)
+		assertEquals(EqPresets.ROCK.bands, graph.installedBands)
 	}
 
 	// sound-queue/mixer-api-names-differ

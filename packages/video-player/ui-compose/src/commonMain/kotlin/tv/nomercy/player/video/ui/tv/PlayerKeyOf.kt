@@ -21,3 +21,6 @@ import tv.nomercy.player.core.input.PlayerKey
 // Null for a key the player has no name for, which is most of them and is how
 // the press stays with the platform.
 internal expect fun playerKeyOf(event: KeyEvent): PlayerKey?
+
+/** The system sent this again because the key is still held; false where the platform does not say. */
+internal expect fun isRepeat(event: KeyEvent): Boolean

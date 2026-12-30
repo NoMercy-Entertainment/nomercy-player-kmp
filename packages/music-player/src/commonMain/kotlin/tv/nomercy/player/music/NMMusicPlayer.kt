@@ -21,6 +21,9 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.events.TransitionCancelledPayload
+import tv.nomercy.player.core.events.TransitionCompletePayload
+import tv.nomercy.player.core.events.TransitionStartPayload
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
@@ -433,14 +436,14 @@ public open class NMMusicPlayer(
 		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAtMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
-		val fadeMs: Long = (fade.duration * MILLIS_PER_SECOND).toLong()
-		if (opts.at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, opts.at)
-
-		val completed: Boolean = generation == crossfadeGeneration
-		if (completed) emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(fade.to))
-		return completed
+		if (generation != crossfadeGeneration) return false
+		return overlap.run(fade) {
+			if (generation == crossfadeGeneration) engine.fadeFor(fade.duration, opts)
+			generation == crossfadeGeneration
+		}
 	}
 
+	private val overlap = TrackOverlap(this)
 	private var crossfadeGeneration: Int = 0
 
 	/** Fades to [url], a non-item file: the cursor stays; [SOURCE_LATE] when not ready by [CrossfadeOptions.at]. */
@@ -488,8 +491,7 @@ public open class NMMusicPlayer(
 			}
 		}
 
-		val fadeMs: Long = ((opts.duration ?: crossfadeSeconds) * MILLIS_PER_SECOND).toLong()
-		if (at == null) engine.crossfade(fadeMs, opts.curve) else engine.crossfade(fadeMs, opts.curve, at)
+		engine.fadeFor(opts.duration ?: crossfadeSeconds, opts)
 		if (generation != crossfadeGeneration) return
 
 		// An id no item has: every position and the end of the file read as stale.
@@ -503,6 +505,7 @@ public open class NMMusicPlayer(
 		sourcePlanned = false
 		prepared = null
 		transitions?.disposeSecondary()
+		overlap.cancel()
 	}
 
 	/** The clock [CrossfadeOptions.at] is read on, in seconds; null when the engine cannot plan a start. */
@@ -675,6 +678,44 @@ private const val ALREADY_TRANSITIONING = "already-transitioning"
 private const val CASTING = "casting"
 
 private const val SOURCE_MOUNT_ID = "nm:source"
+
+private suspend fun TransitionBackend.fadeFor(
+	seconds: Double,
+	options: CrossfadeOptions,
+) {
+	val durationMs = (seconds * MILLIS_PER_SECOND).toLong()
+	if (options.at == null) crossfade(durationMs, options.curve) else crossfade(durationMs, options.curve, options.at)
+}
+
+// The session follows the audible track before the queue commits the handoff.
+private class TrackOverlap(
+	private val player: NMMusicPlayer,
+) {
+	private var active: Crossfade? = null
+
+	suspend fun run(
+		fade: Crossfade,
+		play: suspend () -> Boolean,
+	): Boolean {
+		active = fade
+		try {
+			fade.from?.let { player.emit(CoreEvents.TransitionStart, TransitionStartPayload(it, fade.to)) }
+			if (!play()) return false
+			active = null
+			fade.from?.let { player.emit(CoreEvents.TransitionComplete, TransitionCompletePayload(it, fade.to)) }
+			player.emit(MusicEvents.CrossfadeComplete, CrossfadeComplete(fade.to))
+			return true
+		} finally {
+			if (active === fade) cancel()
+		}
+	}
+
+	fun cancel() {
+		val fade = active ?: return
+		active = null
+		if (fade.from != null) player.emit(CoreEvents.TransitionCancelled, TransitionCancelledPayload("crossfade-canceled"))
+	}
+}
 
 // Not through pause(): a passive Connect role refuses that, and two devices would sound.
 private fun NMMusicPlayer.silenceRefused() {

@@ -430,7 +430,11 @@ internal suspend fun PlayerContext.loadAgain(
 	val isLoaded: Boolean = loadSource(item, load, kind, playWhenReady = opts.autoplay)
 	val isStillWanted: Boolean = opts.autoplay && asked == halts
 	if (isLoaded && isStillWanted) {
-		if (returning) resumePlayback() else if (phase != PlayerPhase.PAUSED) backend?.play()
+		if (returning) {
+			resumePlayback()
+		} else if (phase != PlayerPhase.PAUSED) {
+			backend?.play()
+		}
 	}
 	return isLoaded
 }

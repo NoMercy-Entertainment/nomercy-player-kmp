@@ -31,3 +31,5 @@ internal actual fun playerKeyOf(event: KeyEvent): PlayerKey? {
 		else -> null
 	}
 }
+
+internal actual fun isRepeat(event: KeyEvent): Boolean = false
