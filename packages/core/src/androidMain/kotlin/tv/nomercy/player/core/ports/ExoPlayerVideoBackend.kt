@@ -171,6 +171,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	) : this(context, scope, equaliser, null)
 
 	private val bus = StringEventBus()
+	private val decoderEvents = ExoDecoderEvents(bus)
 	private val playingLevel = PlayingLevel(bus)
 
 	@Volatile private var startBitrateLimit: Int = DEFAULT_START_BITRATE_LIMIT
@@ -995,10 +996,15 @@ public class ExoPlayerVideoBackend internal constructor(
 	override fun presentedTime(): Double? = frames.timeAt(System.nanoTime())
 
 	init {
-		player.addListener(engineListener)
-		player.addAnalyticsListener(rungListener)
+		attachListeners()
 		installFrameListener()
 		handshake.start()
+	}
+
+	private fun attachListeners() {
+		player.addListener(engineListener)
+		player.addAnalyticsListener(rungListener)
+		player.addAnalyticsListener(decoderEvents)
 	}
 
 	// Retire the old clock before the transition. Queue the new listener
@@ -1777,6 +1783,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun detachEngine() {
 		player.removeListener(engineListener)
 		player.removeAnalyticsListener(rungListener)
+		player.removeAnalyticsListener(decoderEvents)
 		player.clearVideoFrameMetadataListener(frames.listener)
 		frames.reset()
 	}
@@ -1789,8 +1796,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		trackSelector = selector
 		player = next.player
 		applyPicture()
-		player.addListener(engineListener)
-		player.addAnalyticsListener(rungListener)
+		attachListeners()
 		player.setVideoFrameMetadataListener(frames.listener)
 		playbackWatch.restart()
 	}

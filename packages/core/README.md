@@ -49,6 +49,12 @@ waits. `screenChangeLimitMs` is the longest wait (2000 by default).
 | Android TV and phone | holds when the system switches with a black screen |
 | Web | no such API: a page cannot change the screen's rate |
 
+## Decoder warnings
+
+Android can play a damaged place without telling.
+The player warns when Media3 reports a skipped sample. A decoder can also
+replace sound with silence or hide a picture error without reporting it.
+
 ## Targets
 
 | Target | Consumed by |
