@@ -10,7 +10,7 @@ package tv.nomercy.player.core.ports
 
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,35 +23,33 @@ private const val CACHE_PAUSE: String = "paused-for-cache"
 /** mpv raises nothing when its cache fills again, so the engine says `playing` itself. */
 class MpvBufferingTest {
 	private val properties: MutableMap<String, String> = ConcurrentHashMap()
-	private val told: MutableList<String> = CopyOnWriteArrayList()
+	private val told = LinkedBlockingQueue<String>()
 
-	private fun waitFor(count: Int) {
-		val deadline: Long = System.currentTimeMillis() + DEADLINE_MS
-		while (told.size < count && System.currentTimeMillis() < deadline) Thread.onSpinWait()
-	}
+	private fun nextEvent(): String? = told.poll(DEADLINE_MS, TimeUnit.MILLISECONDS)
 
+	// sound/buffer-rate
 	@Test
-	fun aCacheThatFillsAgainPlaysOn() {
-		val mpv =
-			FakeLibMpv(
-				builtIn = properties,
-				nextEvent = {
-					TimeUnit.MILLISECONDS.sleep(20)
-					null
-				},
-			)
+	fun playbackResumesAtTheChosenSpeedAfterBuffering() {
+		properties["duration"] = "60"
+		properties["time-pos"] = "10"
+		properties["track-list/count"] = "1"
+		properties["track-list/0/type"] = "audio"
+		val mpv = FakeLibMpv(builtIn = properties)
 		val engine = MpvVideoBackend(mpv.library, witness = null)
-		engine.on(CanonicalBackendEvent.PLAYING) { told += PLAYING }
-		engine.on(CanonicalBackendEvent.WAITING) { told += WAITING }
-		runBlocking { engine.load("song.flac", LoadOptions(autoplay = true)) }
-		waitFor(1)
-
-		properties[CACHE_PAUSE] = "yes"
-		waitFor(2)
-		properties[CACHE_PAUSE] = "no"
-		waitFor(3)
-
-		assertEquals(listOf(PLAYING, WAITING, PLAYING), told)
-		engine.release()
+		try {
+			engine.on(CanonicalBackendEvent.PLAYING) { told += PLAYING }
+			engine.on(CanonicalBackendEvent.WAITING) { told += WAITING }
+			runBlocking { engine.load("song.flac", LoadOptions(autoplay = true)) }
+			assertEquals(PLAYING, nextEvent())
+			engine.playbackRate(1.5)
+			properties[CACHE_PAUSE] = "yes"
+			assertEquals(WAITING, nextEvent())
+			properties["time-pos"] = "11"
+			properties[CACHE_PAUSE] = "no"
+			assertEquals(PLAYING, nextEvent())
+			assertEquals(1.5, engine.playbackRate())
+		} finally {
+			engine.release()
+		}
 	}
 }

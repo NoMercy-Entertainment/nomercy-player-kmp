@@ -38,6 +38,25 @@ private const val FADE_MS = 200L
 private const val WAV_HEADER_BYTES = 44
 private const val FRAME_BYTES = 2 * PCM_24_BYTES
 
+internal fun TemporaryFolder.studioWave(
+	name: String,
+	samples: IntArray,
+): String {
+	val data: ByteArray = samples.toPcm24()
+	val file: ByteBuffer = ByteBuffer.allocate(WAV_HEADER_BYTES + data.size).order(ByteOrder.LITTLE_ENDIAN)
+	file.put("RIFF".toByteArray()).putInt(WAV_HEADER_BYTES - 8 + data.size).put("WAVEfmt ".toByteArray())
+	file.putInt(16).putShort(1).putShort(2)
+	file
+		.putInt(STUDIO_RATE)
+		.putInt(STUDIO_RATE * FRAME_BYTES)
+		.putShort(FRAME_BYTES.toShort())
+		.putShort(24)
+	file.put("data".toByteArray()).putInt(data.size).put(data)
+	val target: File = newFile(name)
+	target.writeBytes(file.array())
+	return target.toURI().toString()
+}
+
 /** A real ExoPlayer plays real files to a converter that takes 24 bits at 96 kHz. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class, PacedAudioTrack::class])
@@ -65,25 +84,6 @@ class BitPerfectPlaybackTest {
 		ShadowAudioTrack.resetTest()
 	}
 
-	private fun wav(
-		name: String,
-		samples: IntArray,
-	): String {
-		val data: ByteArray = samples.toPcm24()
-		val file: ByteBuffer = ByteBuffer.allocate(WAV_HEADER_BYTES + data.size).order(ByteOrder.LITTLE_ENDIAN)
-		file.put("RIFF".toByteArray()).putInt(WAV_HEADER_BYTES - 8 + data.size).put("WAVEfmt ".toByteArray())
-		file.putInt(16).putShort(1).putShort(2)
-		file
-			.putInt(STUDIO_RATE)
-			.putInt(STUDIO_RATE * FRAME_BYTES)
-			.putShort(FRAME_BYTES.toShort())
-			.putShort(24)
-		file.put("data".toByteArray()).putInt(data.size).put(data)
-		val target: File = folder.newFile(name)
-		target.writeBytes(file.array())
-		return target.toURI().toString()
-	}
-
 	private fun waitFor(
 		what: String,
 		isReached: () -> Boolean,
@@ -99,7 +99,7 @@ class BitPerfectPlaybackTest {
 	@Test
 	fun aStudioFileReachesTheOutputAsItIsInTheFile() {
 		val samples: IntArray = studioSamples(frames = STUDIO_RATE)
-		val song: String = wav("song.wav", samples)
+		val song: String = folder.studioWave("song.wav", samples)
 		scope.launch {
 			backend.load(song, LoadOptions())
 			backend.play()
@@ -121,8 +121,8 @@ class BitPerfectPlaybackTest {
 
 	@Test
 	fun afterACrossfadeTheNextSongIsActiveOnTheOtherEngine() {
-		val first: String = wav("first.wav", studioSamples(frames = 10 * STUDIO_RATE))
-		val second: String = wav("second.wav", studioSamples(frames = 10 * STUDIO_RATE, seed = 2))
+		val first: String = folder.studioWave("first.wav", studioSamples(frames = 10 * STUDIO_RATE))
+		val second: String = folder.studioWave("second.wav", studioSamples(frames = 10 * STUDIO_RATE, seed = 2))
 		scope.launch {
 			backend.load(first, LoadOptions())
 			backend.play()

@@ -32,14 +32,14 @@ import tv.nomercy.player.testing.FakeVideoBackend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private data class ChangedItem(
+internal data class ChangedItem(
 	override val id: String,
 	override val offer: SourceOffer?,
 	override val url: String = "",
 	override val title: String? = null,
 ) : PlaylistItem
 
-private class HostedEngine(
+internal class HostedEngine(
 	private val host: DeviceHost,
 ) : FakeVideoBackend() {
 	val loads: MutableList<Pair<String, LoadOptions>> = mutableListOf()

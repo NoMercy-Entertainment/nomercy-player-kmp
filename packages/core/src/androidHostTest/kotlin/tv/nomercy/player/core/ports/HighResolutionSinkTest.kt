@@ -42,26 +42,27 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val FRAMES = 4_096
 private const val PCM_24_FULL_SCALE = 8_388_608f
 private const val MOST_OFFERS = 1_000
 
-private val STUDIO = PcmFormat(bitDepth = 24, sampleRateHz = STUDIO_RATE, channels = 2)
-private val SHORTENED = STUDIO.copy(bitDepth = 16)
-
 /** The sink of the music engine, with the real one of Media3 inside, at a converter that takes 24 bits. */
 @OptIn(UnstableApi::class)
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
-class HighResolutionSinkTest {
-	private val context: Context = ApplicationProvider.getApplicationContext()
-	private val session = BitPerfectSession(context) { throw it }
-	private val equalizer = BiquadEqAudioProcessor()
-	private val sound: EngineSound =
+abstract class StudioSinkRig {
+	protected val context: Context = ApplicationProvider.getApplicationContext()
+	internal val session = BitPerfectSession(context) { throw it }
+	protected val equalizer = BiquadEqAudioProcessor()
+	internal val sound: EngineSound =
 		session.newEngine(equalizer::changesSound).also { equalizer.onChangesSound = it::judgeAgain }
-	private var sink: AudioSink = musicSink(context, DefaultAudioSink.Builder(context), equalizer, sound)
-	private val written = WrittenSound()
-	private var offeredFrames: Long = 0
+	protected var sink: AudioSink = musicSink(context, DefaultAudioSink.Builder(context), equalizer, sound)
+	internal val written = WrittenSound()
+	protected var offeredFrames: Long = 0
+		private set
+
+	protected companion object {
+		const val FRAMES = 4_096
+		internal val STUDIO = PcmFormat(bitDepth = 24, sampleRateHz = STUDIO_RATE, channels = 2)
+		internal val SHORTENED = STUDIO.copy(bitDepth = 16)
+	}
 
 	@BeforeTest
 	fun listen(): Unit = ShadowAudioTrack.addAudioDataListener(written)
@@ -73,9 +74,10 @@ class HighResolutionSinkTest {
 		ShadowAudioTrack.resetTest()
 	}
 
-	private fun open(
+	protected fun open(
 		fileBitDepth: Int?,
 		encoding: Int = C.ENCODING_PCM_FLOAT,
+		bufferBytes: Int = 0,
 	) {
 		session.heard(sound)
 		sound.file(fileBitDepth)
@@ -87,13 +89,13 @@ class HighResolutionSinkTest {
 				.setSampleRate(STUDIO_RATE)
 				.setChannelCount(2)
 				.build(),
-			0,
+			bufferBytes,
 			null,
 		)
 		sink.play()
 	}
 
-	private fun floats(samples: IntArray): ByteBuffer {
+	protected fun floats(samples: IntArray): ByteBuffer {
 		val buffer: ByteBuffer = ByteBuffer.allocateDirect(samples.size * Float.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
 		samples.forEach { sample -> buffer.putFloat(sample / PCM_24_FULL_SCALE) }
 		buffer.flip()
@@ -101,8 +103,11 @@ class HighResolutionSinkTest {
 	}
 
 	/** Offers the same buffer until all of it is taken, as the renderer does. */
-	private fun play(buffer: ByteBuffer) {
-		val frames: Int = buffer.remaining() / (2 * Float.SIZE_BYTES)
+	protected fun play(
+		buffer: ByteBuffer,
+		sampleBytes: Int = Float.SIZE_BYTES,
+	) {
+		val frames: Int = buffer.remaining() / (2 * sampleBytes)
 		val startUs: Long = offeredFrames * C.MICROS_PER_SECOND / STUDIO_RATE
 		val isTaken: Boolean =
 			(1..MOST_OFFERS).any {
@@ -114,9 +119,9 @@ class HighResolutionSinkTest {
 		offeredFrames += frames
 	}
 
-	private fun play(samples: IntArray): Unit = play(floats(samples))
+	protected fun play(samples: IntArray): Unit = play(floats(samples))
 
-	private fun assertStudioSamples(
+	internal fun assertStudioSamples(
 		expected: IntArray,
 		track: WrittenSound.Track,
 	) {
@@ -125,7 +130,12 @@ class HighResolutionSinkTest {
 		assertEquals(expected.size * PCM_24_BYTES, track.bytes.size)
 		assertContentEquals(expected.toPcm24().drop(faded), track.bytes.drop(faded))
 	}
+}
 
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], shadows = [UsbConverterAudio::class, StereoOutput::class])
+class HighResolutionSinkTest : StudioSinkRig() {
 	@Test
 	fun aStudioFileArrivesSampleForSampleInItsOwn24Bits() {
 		val first: IntArray = studioSamples(FRAMES)

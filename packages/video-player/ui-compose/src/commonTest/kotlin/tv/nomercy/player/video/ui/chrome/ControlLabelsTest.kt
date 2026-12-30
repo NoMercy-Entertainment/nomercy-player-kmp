@@ -21,6 +21,12 @@ import kotlin.test.assertNull
 // the quality button said "Quality" while playing 1080p. Invisible as an a11y gap
 // until tooltips landed and started reading the same string.
 class ControlLabelsTest {
+	// sound/speed-round
+	@Test
+	fun aRoundingErrorDoesNotReachTheSpeedLabel() {
+		assertEquals("Speed (1.5×)", speedButtonLabel("Speed", Float.fromBits(1.5f.toBits() + 1)))
+	}
+
 	@Test
 	fun theRateIsNamedOnlyWhenItIsNotNormal() {
 		// The web's condition. "Speed (1×)" on ordinary playback is noise, and a
