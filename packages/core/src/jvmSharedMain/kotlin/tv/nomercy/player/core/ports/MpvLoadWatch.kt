@@ -20,37 +20,51 @@ internal class MpvLoadWatch(
 	/** Null: this engine watches for no silent file. */
 	private val silentPieceSeconds: () -> Int?,
 ) {
-	private var isOpening: Boolean = false
 	private var waitsSince: Long? = null
 	private var lookedAt: Long = 0L
 
+	@Volatile var isWaiting: Boolean = false
+		private set
+
 	@Synchronized
-	fun newSource() {
-		isOpening = true
-		waitsSince = null
+	fun newSource(nowMs: Long) {
+		waitsSince = nowMs.takeIf { silentPieceSeconds() != null }
+		lookedAt = nowMs
+		isWaiting = false
 	}
 
 	/** The file was stopped or ended: nothing is waited for any more. */
 	@Synchronized
 	fun settle() {
-		isOpening = false
+		waitsSince = null
+		isWaiting = false
 	}
 
 	/** The failure, once per file, when it did not open in time. */
 	@Synchronized
-	fun failure(nowMs: Long): EngineFailure? {
-		if (!isOverdue(nowMs)) return null
-		isOpening = false
-		return EngineFailure(STALLED, 0, ReasonCode.NETWORK_UNREACHABLE).also { it.part = Part.LINE }
+	fun failure(
+		nowMs: Long,
+		pollMs: Long,
+	): EngineFailure? {
+		val elapsed = elapsedWhileOpening(nowMs) ?: return null
+		val limit = silentPieceSeconds() ?: return null
+		isWaiting = elapsed >= pollMs
+		// This is the last chance to stop before the next tick would exceed the budget.
+		val overdue = elapsed + pollMs >= limit * MILLIS_PER_SECOND
+		return if (overdue) {
+			waitsSince = null
+			EngineFailure(STALLED, 0, ReasonCode.NETWORK_UNREACHABLE).also { it.part = Part.LINE }
+		} else {
+			null
+		}
 	}
 
-	private fun isOverdue(nowMs: Long): Boolean {
-		val hasSlept: Boolean = nowMs - lookedAt > SLEEP_GAP_MS
+	private fun elapsedWhileOpening(nowMs: Long): Long? {
+		if (waitsSince == null) return null
+		if (nowMs - lookedAt > SLEEP_GAP_MS) newSource(nowMs)
 		lookedAt = nowMs
-		if (isOpening && (property("track-list/count")?.toIntOrNull() ?: 0) > 0) isOpening = false
-		val limit: Int = silentPieceSeconds()?.takeIf { isOpening } ?: return false
-		val since: Long = waitsSince?.takeUnless { hasSlept } ?: nowMs.also { waitsSince = it }
-		return nowMs - since >= limit * MILLIS_PER_SECOND
+		if ((property("track-list/count")?.toIntOrNull() ?: 0) > 0) settle()
+		return waitsSince?.let { nowMs - it }
 	}
 }
 

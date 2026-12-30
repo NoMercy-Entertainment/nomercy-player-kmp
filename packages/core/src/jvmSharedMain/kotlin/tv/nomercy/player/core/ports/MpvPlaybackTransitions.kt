@@ -21,7 +21,9 @@ internal class MpvPlaybackTransitions(
 	private var lastTime: Double = -1.0
 	private var lastPaused: Boolean? = null
 	private var lastEnded: Boolean = false
-	private var lastWaiting: Boolean = false
+
+	@Volatile private var lastWaiting: Boolean = false
+
 	private var lastDuration: Double = 0.0
 	private var announcedMetadata: Boolean = false
 	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
@@ -36,6 +38,7 @@ internal class MpvPlaybackTransitions(
 		lastTime = -1.0
 		announcedMetadata = false
 		lastEnded = false
+		lastWaiting = false
 		lastSubtitleTracks = emptyList()
 		// The next song may read the same as this one and is still a change.
 		lastAudioTrack = null
@@ -74,14 +77,17 @@ internal class MpvPlaybackTransitions(
 		return paused
 	}
 
-	fun announceStall() {
-		val waiting: Boolean = backend.flag("paused-for-cache")
+	fun announceStall(waiting: Boolean) {
 		if (waiting && !lastWaiting) bus.emit(BackendEvents.WAITING)
 		// mpv raises nothing when the cache is full again.
 		val isFilledAgain: Boolean = !waiting && lastWaiting
 		if (isFilledAgain) signs.dataCameBack()
 		if (isFilledAgain && lastPaused != true) bus.emit(BackendEvents.PLAYING)
 		lastWaiting = waiting
+	}
+
+	fun stopped() {
+		lastWaiting = false
 	}
 
 	fun announceSubtitleTracks() {

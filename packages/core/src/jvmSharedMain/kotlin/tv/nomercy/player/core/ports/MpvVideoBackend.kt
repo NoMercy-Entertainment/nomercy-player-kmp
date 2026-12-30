@@ -181,12 +181,15 @@ public class MpvVideoBackend internal constructor(
 	witness: DecodingWitness? = mpvDeviceHost as? DecodingWitness,
 	pictureWaitMs: Long? = mpvPictureWaitMs,
 	private val watchesSilentFiles: Boolean = mpvWatchesSilentFiles,
+	private val bus: StringEventBus = StringEventBus(),
+	private val poller: ScheduledExecutorService =
+		Executors.newSingleThreadScheduledExecutor { runnable ->
+			Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
+		},
 ) : VideoBackend,
 	FrameSourceBackend,
 	RecoveryLimited {
 	public constructor() : this(LibMpv.load())
-
-	private val bus = StringEventBus()
 
 	private val mpv = ReleasableLibMpv(library)
 
@@ -209,11 +212,6 @@ public class MpvVideoBackend internal constructor(
 		// Warnings carry why an open failed. A stand-in library in a test has no log.
 		(library as? LibMpvWithLog)?.mpv_request_log_messages(handle, "warn")
 	}
-
-	private val poller: ScheduledExecutorService =
-		Executors.newSingleThreadScheduledExecutor { runnable ->
-			Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
-		}
 
 	@Volatile
 	private var announcedVideoSize: Boolean = false
@@ -276,7 +274,8 @@ public class MpvVideoBackend internal constructor(
 		signs.restart()
 		watching.newSource()
 		picture.newSource()
-		opening.newSource()
+		opening.newSource(nowMs())
+		ladderInput.reset()
 	}
 
 	override fun measuredMemory(memory: MeasuredMemory) {
@@ -302,18 +301,6 @@ public class MpvVideoBackend internal constructor(
 	private val tracks = MpvTracks(::property)
 	private val transitions = MpvPlaybackTransitions(this, bus, tracks, signs)
 
-	init {
-		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
-		events.onLogLine = { prefix, text ->
-			if (!preparing) {
-				causeOfMpvLog(prefix, text)?.let { loggedCause = it }
-				signs.heard(prefix, text)
-			}
-		}
-		events.onFreshFile = { loggedCause = null }
-		events.start()
-	}
-
 	// STOP and REDIRECT are normal. While checking the next playlist, errors still belong to the old file.
 	private fun announceEndFile(
 		reason: Int,
@@ -322,6 +309,7 @@ public class MpvVideoBackend internal constructor(
 		if (reason != MpvEndFileReason.ERROR || ignoresEvents()) return
 		val source = opened
 		opening.settle()
+		transitions.stopped()
 		// A file that never loaded says nothing about the decoder.
 		val isAnswered: Boolean =
 			signs.endedAsEmptyPlaylist { mpv.mpv_error_string(error) } ||
@@ -407,6 +395,7 @@ public class MpvVideoBackend internal constructor(
 		seeks.clear()
 		firstAddress.drop()
 		opening.settle()
+		transitions.stopped()
 		mpv.mpv_command(handle, arrayOf("stop", null))
 		openPlaylist.stop()
 	}
@@ -570,16 +559,9 @@ public class MpvVideoBackend internal constructor(
 		ladder.surfaceSize(widthPx, heightPx)
 	}
 
-	/**
-	 * Adaptation, which mpv does not do.
-	 *
-	 * mpv selects a variant exactly and then stays on it, so without this a
-	 * stream opened on a good connection would sit on whichever rung it started
-	 * with for the whole film. The driver is ticked from the same poll that
-	 * produces the event spine — one clock, and no timer this class owns that a
-	 * consumer cannot stop.
-	 */
-	public val ladder: AdaptiveLadderDriver = AdaptiveLadderDriver(this).apply { applyQuality = ::selectEdition }
+	private val ladderInput = MpvLadderInput(this, POLL_MS)
+
+	public val ladder: AdaptiveLadderDriver = AdaptiveLadderDriver(ladderInput).apply { applyQuality = ::selectEdition }
 
 	/**
 	 * Where the picture goes, and the only thing that turns a decoding engine
@@ -672,7 +654,10 @@ public class MpvVideoBackend internal constructor(
 		try {
 			transitions.announceMetadataOnce(source)
 			val paused: Boolean = transitions.announcePlayState()
-			transitions.announceStall()
+			val caching = flag("paused-for-cache")
+			if (caching) opening.settle()
+			val stalled = opening.failure(nowMs(), POLL_MS)
+			transitions.announceStall(caching || opening.isWaiting)
 			val lost = signs.tellPending(openPlaylist.last, limits().missingPiecesInARow)
 			if (superseded(source)) return
 			if (lost != null) return transitions.endAtGap(lost)
@@ -680,11 +665,12 @@ public class MpvVideoBackend internal constructor(
 			watching.look(nowMs())
 			announceMissingPicture()
 			// Stopped first, so a file that opens after all does not play behind the error.
-			opening.failure(nowMs())?.let { failure ->
+			if (stalled != null) {
 				stop()
-				bus.announce("mpv could not open the file in time", failure)
+				bus.announce("mpv could not open the file in time", stalled)
+			} else {
+				finishPoll(source, paused)
 			}
-			finishPoll(source, paused)
 		} catch (failure: RuntimeException) {
 			bus.emit(BackendEvents.STREAM_ERROR, failure.message)
 		}
@@ -807,4 +793,16 @@ public class MpvVideoBackend internal constructor(
 	private fun number(name: String): Double? = property(name)?.toDoubleOrNull()
 
 	internal fun flag(name: String): Boolean = property(name) == YES
+
+	init {
+		events.onLogLine = { prefix, text ->
+			if (!ignoresEvents()) {
+				causeOfMpvLog(prefix, text)?.let { loggedCause = it }
+				signs.heard(prefix, text)
+			}
+		}
+		events.onFreshFile = { loggedCause = null }
+		events.start()
+		poller.scheduleAtFixedRate(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
+	}
 }

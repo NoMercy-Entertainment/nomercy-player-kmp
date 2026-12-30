@@ -50,7 +50,7 @@ internal fun mpvFailure(
 	return failure
 }
 
-private val HTTP_STATUS = Regex("""^http: HTTP error (\d{3})""")
+private val HTTP_STATUS = Regex("""^(?:http: )?HTTP error (\d{3})\b""")
 
 private val UNREACHED: List<String> =
 	listOf("tls:", "tcp: Failed to resolve hostname", "tcp: Connection to")
@@ -86,7 +86,7 @@ internal fun causeOfMpvLog(
 	prefix: String,
 	text: String,
 ): MpvLogCause? {
-	if (prefix != "ffmpeg") return null
+	if (prefix != "ffmpeg" && prefix != "curl") return null
 	val line: String = text.trim()
 	val status: Int? =
 		HTTP_STATUS
@@ -96,6 +96,8 @@ internal fun causeOfMpvLog(
 			?.toInt()
 	return when {
 		status != null -> MpvLogCause(reasonOfStatus(status), status, line)
+		prefix == "curl" && line == "error: Could not resolve hostname" ->
+			MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, line)
 		UNREACHED.any(line::startsWith) -> MpvLogCause(ReasonCode.NETWORK_UNREACHABLE, null, line, refusedCertificate(line))
 		else -> null
 	}
