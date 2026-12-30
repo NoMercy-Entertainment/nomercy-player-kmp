@@ -156,15 +156,18 @@ class ExoSourceEventsTest {
 		assertEquals(null, events.refusalAfter(lost, shown = av1, atSeconds = 312.0))
 	}
 
+	// events-and-options/reset-stats
 	@Test
-	fun theFirstPictureNamesTheVariantThatPlaysAndANewItemIsChosenAgain() {
+	fun theFirstPictureOfANewItemHasNoDownloadEstimateFromTheLastOne() {
 		start(large, FAST)
 		assertEquals("1" to 12.0, chosen.single().let { it.id to it.atSeconds })
 		assertEquals(ReasonCode.LINE_FITS, chosen.single().verdicts[Part.LINE]?.reason)
 
 		open()
-		start(large, FAST)
+		events.loadStarted(large)
+		events.firstPicture(ShownPicture(large, atSeconds = 0.0, isPicked = false))
 		assertEquals(listOf("1", "1"), chosen.map { it.id })
+		assertEquals(ReasonCode.LINE_NOT_MEASURED, chosen.last().verdicts[Part.LINE]?.reason)
 		assertEquals(emptyList(), switched)
 	}
 

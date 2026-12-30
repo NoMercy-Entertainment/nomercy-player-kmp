@@ -257,20 +257,22 @@ class PluginDisableSilencesHandlersTest {
 			assertEquals(0, plugin.heard, "a disabled plugin was still acting")
 		}
 
+	// events-and-options/plugin-repeat
 	@Test
-	fun enablingAgainStartsHearingWithoutReRegistering() =
+	fun enablingTwiceAnnouncesOnceAndRestoresOneResponseToPlay() =
 		runTest {
-			// The reason it short-circuits rather than unsubscribing. A plugin that
-			// had to re-register would lose what it remembered, which is exactly
-			// what a settings toggle must not do.
 			val plugin = CountingPlugin()
 			val player: ComposedPlayer = playerWith(plugin)
+			val enabled = mutableListOf<String>()
+			player.on(CoreEvents.PluginEnabled) { enabled += it.id }
 			plugin.disable()
 			player.play()
 
 			plugin.enable()
+			plugin.enable()
 			player.play()
 
+			assertEquals(listOf(plugin.id), enabled)
 			assertEquals(1, plugin.heard)
 		}
 }

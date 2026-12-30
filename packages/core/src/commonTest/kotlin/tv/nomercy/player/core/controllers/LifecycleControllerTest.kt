@@ -18,28 +18,32 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class LifecycleControllerTest {
+	// lifetime/early-close
 	@Test
 	fun disposalReleasesBothPlayRequestsBeforeTheSourceAnswers() =
 		runTest {
 			val backend = GatedLoadBackend()
 			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
 			player.setup()
-			player.queue(items("a"))
+			val film = TestItem("film", "https://example.com/film.mp4")
+			player.queue(listOf(film))
 			val opening = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
 			val waiting = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+			assertEquals(setOf(film.url), backend.gates.keys)
 
 			player.dispose()
 			runCurrent()
 			val finished = opening.isCompleted && waiting.isCompleted
 			val events = mutableListOf<String>()
 			player.onAll { name, _ -> events += name }
-			backend.gate("https://example.test/a").complete(Unit)
+			backend.gate(film.url).complete(Unit)
 			opening.join()
 			waiting.join()
 			backend.fire(CanonicalBackendEvent.PLAYING)
@@ -47,6 +51,7 @@ class LifecycleControllerTest {
 			assertEquals(PlayState.STOPPED, player.playState())
 			assertTrue(finished)
 			assertEquals(0, backend.playCount)
+			assertEquals(emptyList(), backend.loadedUrls)
 			assertEquals(emptyList(), events)
 		}
 
@@ -95,10 +100,9 @@ class LifecycleControllerTest {
 			)
 		}
 
-	// The stage a consumer reads its own configuration back from. Announcing it
-	// empty would be the stage firing and telling nobody anything.
+	// events-and-options/override
 	@Test
-	fun configResolvedCarriesTheConfigSetupWasGiven() =
+	fun overridingVolumeKeepsTheOtherDefaultsInTheResolvedConfig() =
 		runTest {
 			val (ctx, lifecycle) = rig()
 			var announced: PlayerConfig? = null
@@ -106,7 +110,7 @@ class LifecycleControllerTest {
 
 			lifecycle.setup(PlayerConfig(defaultVolume = 42))
 
-			assertEquals(42, announced?.defaultVolume)
+			assertEquals(PlayerConfig().copy(defaultVolume = 42), announced)
 		}
 
 	// Every stage lands while the player is still setting up. A stage that

@@ -33,25 +33,27 @@ class FirstFrameIsRenderedTest {
 		return count
 	}
 
+	// events-and-options/first-frame
 	@Test
-	fun playingAloneIsNotAFirstFrameForAnEngineThatReportsFrames() =
+	fun metadataPrecedesTheFirstRenderedFrameAndPlayingIsNotAFrame() =
 		runTest {
 			val backend = FrameSignalBackend()
 			val player = ComposedPlayer(backend = backend)
-			var count = 0
-			player.on(CoreEvents.FirstFrame) { count += 1 }
+			val order = mutableListOf<String>()
+			player.on(CoreEvents.BackendLoaded) { order += "metadata" }
+			player.on(CoreEvents.FirstFrame) { order += "frame" }
 			player.queue(listOf(TestItem("a")))
 			player.setup()
 			player.play()
 
 			backend.fire(CanonicalBackendEvent.PLAYING)
-			assertEquals(0, count, "FirstFrame fired on PLAYING, before any frame was drawn")
+			assertEquals(listOf("metadata"), order)
 
 			backend.fire(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
-			assertEquals(1, count)
+			assertEquals(listOf("metadata", "frame"), order)
 
 			backend.fire(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
-			assertEquals(1, count, "a second frame of the same item announced again")
+			assertEquals(listOf("metadata", "frame"), order)
 		}
 
 	@Test

@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.VideoSize
@@ -39,14 +41,23 @@ class VideoSizeTest {
 		backend.announce(WIDE)
 	}
 
+	// events-and-options/resize
 	@Test
-	fun thePlayerFollowsTheSizeTheEngineAnnounces() =
+	fun onlyChangedPictureDimensionsReachTheViewer() =
 		runTest {
 			startTheFirstItem()
+			val seen = mutableListOf<VideoSize?>()
+			backgroundScope.launch { player.videoSize.collect { seen += it } }
+			runCurrent()
 			assertEquals(WIDE, player.videoSize.value)
 
-			backend.announce(TALL)
+			for (size in listOf(WIDE.copy(), TALL, TALL.copy(), WIDE, TALL)) {
+				backend.announce(size)
+				runCurrent()
+			}
 			assertEquals(TALL, player.videoSize.value)
+			assertEquals(listOf<VideoSize?>(WIDE, TALL, WIDE, TALL), seen)
+			player.dispose()
 		}
 
 	@Test

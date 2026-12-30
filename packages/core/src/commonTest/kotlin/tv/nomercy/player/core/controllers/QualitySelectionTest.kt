@@ -38,15 +38,16 @@ class QualitySelectionTest {
 			label = "1080p",
 		)
 
+	// events-and-options/level
 	@Test
-	fun choosingARungAnnouncesIt() {
+	fun theListenerCanReadTheSelectedLevelWhenManualQualityIsAnnounced() {
 		val subject = player()
-		val seen: MutableList<String> = mutableListOf()
-		subject.on(CoreEvents.QualityState) { seen += it.state }
+		val seen = mutableListOf<Pair<String, QualityLevel?>>()
+		subject.on(CoreEvents.QualityState) { seen += it.state to subject.quality() }
 
 		subject.quality(rung())
 
-		assertEquals(listOf("manual"), seen)
+		assertEquals(listOf<Pair<String, QualityLevel?>>("manual" to rung()), seen)
 	}
 
 	@Test
