@@ -132,19 +132,10 @@ public fun tvChromeStrings(
 		quality = tip("quality"),
 		playlist = tip("playlist"),
 		settings = tip("settings"),
-		// The two top-bar labels, which are not tooltips on the web and so do
-		// not live under the tooltip prefix. Reading them through `tip` would
-		// have found nothing and quietly left the English defaults in place in
-		// every locale.
 		back = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.back"),
 		cast = ChromeTranslations.get(locale, "plugin.desktop-ui.button.cast"),
-		// Two more the table carries that nothing was reading, so a Dutch
-		// viewer's fullscreen button announced itself in English while the
-		// Dutch word sat in the same file.
 		fullscreen = tip("fullscreen"),
 		episodes = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.episodes"),
-		// The message channel's three, under `message.` rather than `tooltip.`.
-		// All three sit in the table for every locale and none was being read.
 		loading = ChromeTranslations.get(locale, "plugin.desktop-ui.message.loading"),
 		buffering = ChromeTranslations.get(locale, "plugin.desktop-ui.message.buffering"),
 		error = ChromeTranslations.get(locale, "plugin.desktop-ui.message.error"),
@@ -152,8 +143,15 @@ public fun tvChromeStrings(
 		mutedMessage = ChromeTranslations.get(locale, "plugin.desktop-ui.message.muted"),
 		unmutedMessage = ChromeTranslations.get(locale, "plugin.desktop-ui.message.unmuted"),
 		offValue = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.off"),
-	)
+	).withSkipLabels(locale)
 }
+
+// The app supplies these prompts outside the web desktop translation table.
+private fun TvChromeStrings.withSkipLabels(locale: String): TvChromeStrings =
+	when (locale.substringBefore('-').lowercase()) {
+		"nl" -> copy(skipIntro = "Intro overslaan", skipOutro = "Aftiteling overslaan")
+		else -> this
+	}
 
 public data class TvChromeStrings(
 	val play: String = "Play",

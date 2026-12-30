@@ -261,7 +261,8 @@ public class TimeController(
 	private fun steered(now: Long): Double {
 		val target: Double = engineNow(now)
 
-		if (answeredWhen < 0L) return target
+		// A short interval between reports can be noise. Only the hard ceiling stops steering.
+		if (answeredWhen < 0L || now - anchoredWhen >= MAX_CARRY_MS) return target
 
 		// Never negative. The clock is the wall clock, and a device that syncs its
 		// time backwards made this negative: the slew bounds inverted and coerceIn

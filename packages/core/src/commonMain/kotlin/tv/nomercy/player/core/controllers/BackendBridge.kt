@@ -629,22 +629,22 @@ public class BackendBridge(
 		)
 	}
 
-	// Playing, and the two stops the player did not ask for.
-	//
-	// Audio focus going to a call, headphones coming out, a media key the engine
-	// handled itself. The field was written and nothing was told, so every
-	// consumer went on showing playing: the chrome's button, the notification
-	// mirroring it, and the other devices on the account.
+	private fun announcePlaying(backend: MediaBackend) {
+		// A late buffer refill is not a play command. PLAY carries external starts.
+		val paused = ctx.phase == PlayerPhase.PAUSED && ctx.playState == PlayState.PAUSED
+		if (paused && !ctx.canResume) return
+
+		ctx.playPending = false
+		ctx.resumeFailedLoad()
+		ctx.playState = PlayState.PLAYING
+		ctx.bufferState = BufferState.IDLE
+		if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
+		start.enginePlaying(backend)
+		finishAtGap(backend)
+	}
+
 	private fun attachTransport(backend: MediaBackend) {
-		listen(backend, CanonicalBackendEvent.PLAYING) {
-			ctx.playPending = false
-			ctx.resumeFailedLoad()
-			ctx.playState = PlayState.PLAYING
-			ctx.bufferState = BufferState.IDLE
-			if (ctx.phase == PlayerPhase.STARTING) ctx.transitionPhase(PlayerPhase.PLAYING)
-			start.enginePlaying(backend)
-			finishAtGap(backend)
-		}
+		listen(backend, CanonicalBackendEvent.PLAYING) { announcePlaying(backend) }
 
 		// Once per item, when a frame is really drawn: a chrome taking its
 		// poster down earlier swaps a still image for a black one.

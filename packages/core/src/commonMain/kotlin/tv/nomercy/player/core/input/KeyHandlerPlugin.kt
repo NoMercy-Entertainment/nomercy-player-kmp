@@ -95,12 +95,10 @@ public abstract class KeyHandlerPlugin<O : Any>(
 	// it is false, which is what leaves the volume keys and the back button
 	// working.
 	public open fun handle(combo: KeyCombo): Boolean {
-		// The gate first, then the media-key filter, then the table. Both
-		// answer false so the press goes back to the platform rather than being
-		// swallowed — a shortcut suppressed while a modal is open must still let
-		// the modal have the key.
-		if (gate?.invoke(combo) == false) return false
-		if (disableMediaControls && combo.canonical in MEDIA_KEYS) return false
+		if (!enabled()) return false
+		// Leave filtered presses to the platform or the open modal.
+		val filtered = disableMediaControls && combo.canonical in MEDIA_KEYS
+		if (gate?.invoke(combo) == false || filtered) return false
 
 		return bindings.handle(combo)
 	}

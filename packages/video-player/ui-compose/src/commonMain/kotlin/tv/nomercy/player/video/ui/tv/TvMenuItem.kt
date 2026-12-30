@@ -50,6 +50,7 @@ public fun TvMenuItem(
 	focusRequester: FocusRequester? = null,
 ) {
 	var focused: Boolean by remember { mutableStateOf(false) }
+	val activation = remember(focused) { Activation() }
 	val labelColour: Color = if (focused) Color.Black else Color.White
 	val detailColour: Color = if (focused) Color.DarkGray else Color.LightGray
 	val rowColour: Color = if (focused) Color.White else Color.Transparent
@@ -64,11 +65,7 @@ public fun TvMenuItem(
 				.then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
 				.onFocusChanged { focused = it.isFocused }
 				.focusable()
-				.onKeyEvent { event ->
-					val activated: Boolean = isActivation(event.key, event.type)
-					if (activated) onSelect()
-					activated
-				}
+				.onKeyEvent { event -> activation.handle(event.key, event.type, onSelect) }
 				// Both, because a reader has to announce which one is already
 				// chosen and a test has to find the row by what it says.
 				.semantics {
