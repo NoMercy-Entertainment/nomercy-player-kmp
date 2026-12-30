@@ -128,7 +128,7 @@ public class StateController(
 
 		val outcome = ctx.dispatchBefore(CoreEvents.BeforeRepeat, RepeatChange(state))
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.RepeatPrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.RepeatPrevented, PreventedAction(outcome, opts.source))
 			return
 		}
 
@@ -155,7 +155,7 @@ public class StateController(
 
 		val outcome = ctx.dispatchBefore(CoreEvents.BeforeShuffle, ShuffleChange(state))
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.ShufflePrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.ShufflePrevented, PreventedAction(outcome, opts.source))
 			return
 		}
 

@@ -156,6 +156,7 @@ class DispatchBeforeTest {
 
 			assertTrue(result.prevented)
 			assertEquals(PreventReason.DelayRejected, result.reason)
+			assertEquals("nope", result.cause?.message)
 			// allSettled semantics: one plugin's failing gate must not take another
 			// plugin's cleanup down with it.
 			assertTrue(siblingFinished)

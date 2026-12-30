@@ -8,6 +8,9 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.cues.CueEventPayload
+import tv.nomercy.player.core.cues.CueWindow
+
 // The payload types the contract names rather than spelling out inline.
 //
 // These are hand-authored because a name in the contract means the shape is
@@ -21,7 +24,19 @@ public data class CueEvent(
 	val startTime: Double,
 	val endTime: Double,
 	val text: String? = null,
-)
+) {
+	public var trackerId: String? = null
+		private set
+
+	public var cue: CueWindow = CueWindow(startTime, endTime, text)
+		private set
+
+	public constructor(event: CueEventPayload, id: String?, text: String?) :
+		this(id, event.cue.start, event.cue.end, text) {
+		trackerId = event.trackerId
+		cue = event.cue
+	}
+}
 
 // What is on screen right now. Distinct from CueEvent: this is state, that is a
 // crossing.
@@ -94,7 +109,24 @@ public data class PlaybackMetrics(
 	// Counters this library does not know about: a plugin counting lyric
 	// fetches, a backend counting decoder resets.
 	val custom: Map<String, Double> = emptyMap(),
-)
+) {
+	public val ttffMs: Double get() = startupSeconds * MILLIS_PER_SECOND
+	public var joinTimeMs: Double? = null
+		internal set
+	public var decoderStalls: Int? = null
+		internal set
+
+	public val rebufferRatio: Double
+		get() {
+			if (sessionDurationMs <= 0L) return 0.0
+			return (bufferingSeconds * MILLIS_PER_SECOND / sessionDurationMs).coerceIn(0.0, 1.0)
+		}
+
+	public val presentedFrames: Double?
+		get() = if (totalFrames == null || droppedFrames == null) null else totalFrames - droppedFrames
+}
+
+private const val MILLIS_PER_SECOND = 1_000.0
 
 // Where a session is being handed to. Kept as a value rather than a platform
 // handle so the same event crosses the Connect wire unchanged.

@@ -40,7 +40,10 @@ public interface VideoPlaylistItem : PlaylistItem {
 	 * no percentage, so without this the continue-watching bar has nothing to
 	 * compute against. See [normalizeWatchProgress].
 	 */
+	@get:Deprecated("Use duration", ReplaceWith("duration"))
 	public val durationSeconds: Double?
+
+	public val duration: Double? get() = durationSeconds
 
 	/** Continue-watching state, in either wire shape. See [WatchProgress]. */
 	public val progress: WatchProgress?

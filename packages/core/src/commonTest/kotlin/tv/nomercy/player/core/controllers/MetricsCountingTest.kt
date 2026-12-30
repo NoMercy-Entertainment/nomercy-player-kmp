@@ -13,6 +13,7 @@ import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,6 +42,16 @@ class MetricsCountingTest {
 
 		assertEquals(1.0, metrics.metrics().bufferingEvents)
 		assertEquals(2.0, metrics.metrics().bufferingSeconds)
+		assertEquals(0.8, metrics.metrics().rebufferRatio)
+	}
+
+	@Test
+	fun presentedFramesExcludeDropsAndRequireBothCounters() {
+		val metrics = MetricsController()
+		metrics.recordMetric(Metric.TOTAL_FRAMES, 30.0)
+		assertEquals(null, metrics.metrics().presentedFrames)
+		metrics.recordMetric(Metric.DROPPED_FRAMES, 2.0)
+		assertEquals(28.0, metrics.metrics().presentedFrames)
 	}
 
 	// The number a viewer is staring at is how long they have been waiting, and
@@ -72,6 +83,7 @@ class MetricsCountingTest {
 		metrics.onFirstFrame()
 
 		assertEquals(1.5, metrics.metrics().startupSeconds)
+		assertEquals(1_500.0, metrics.metrics().ttffMs)
 	}
 
 	@Test
@@ -110,6 +122,36 @@ private class SteppingClock : Clock {
  * than shipping a log full of zeros again.
  */
 class PlayerMetricsWiringTest {
+	@Test
+	fun joiningIncludesSetupAndStallsExcludeStartupAndSeeks() =
+		runTest {
+			val clock = SteppingClock()
+			val backend =
+				object : FakeMediaBackend() {
+					override val reportsRenderedFirstFrame: Boolean = true
+				}
+			val player = ComposedPlayer(backend = backend, clock = clock, scope = backgroundScope)
+			player.setup()
+			clock.advance(250)
+			player.queue(listOf(TestItem("film")))
+			player.play()
+			backend.fire(CanonicalBackendEvent.WAITING)
+			clock.advance(500)
+			backend.fire(CanonicalBackendEvent.FIRST_FRAME_RENDERED)
+			assertEquals(750.0, player.metrics().joinTimeMs)
+			assertEquals(500.0, player.metrics().ttffMs)
+			assertEquals(null, player.metrics().decoderStalls)
+
+			val seek = player.context.seekPosition.begin(10.0, from = 0.0)
+			backend.fire(CanonicalBackendEvent.WAITING)
+			player.context.seekPosition.finish(seek)
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(null, player.metrics().decoderStalls)
+			backend.fire(CanonicalBackendEvent.WAITING)
+			backend.fire(CanonicalBackendEvent.STALLED)
+			assertEquals(1, player.metrics().decoderStalls)
+		}
+
 	@Test
 	fun aStallReportedByTheEngineReachesTheMetrics() =
 		runTest {

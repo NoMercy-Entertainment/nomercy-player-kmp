@@ -11,6 +11,7 @@ package tv.nomercy.player.core.chapters
 import tv.nomercy.player.core.media.Chapter
 import tv.nomercy.player.core.media.ChapterGapFill
 import tv.nomercy.player.core.media.fillChapterGaps
+import tv.nomercy.player.core.media.withBounds
 
 // The one seam every chapter path goes through.
 //
@@ -59,7 +60,7 @@ public class ChapterController(
 	// chapters it had, and a chrome that cleared its menu on the error would
 	// never get them back if the identical list were treated as nothing to say.
 	public fun ingest(chapters: List<Chapter>): Boolean {
-		source = chapters.sortedBy { it.startTime }
+		source = chapters.sortedBy { it.start }
 		refill()
 
 		return true
@@ -104,7 +105,7 @@ public class ChapterController(
 		val result: ChapterGapFill = fillChapterGaps(source, duration, makeFillerTitle)
 		val changed: Boolean = result.chapters != filled
 
-		filled = result.chapters
+		filled = result.chapters.withBounds(duration)
 		return changed
 	}
 }

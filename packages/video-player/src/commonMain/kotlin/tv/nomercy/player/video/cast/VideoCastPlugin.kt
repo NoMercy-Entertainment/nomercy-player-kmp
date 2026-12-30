@@ -22,6 +22,11 @@ import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugins.cast.CastException
 import tv.nomercy.player.core.plugins.cast.CastSenderEventKeys
 import tv.nomercy.player.core.plugins.cast.CastSenderEvents
+import tv.nomercy.player.core.plugins.cast.CastWaker
+import tv.nomercy.player.core.plugins.cast.RemoteDevice
+import tv.nomercy.player.core.plugins.cast.RemotePlayerState
+import tv.nomercy.player.core.plugins.cast.UnsupportedCastWaker
+import tv.nomercy.player.core.plugins.cast.WakeOutcome
 import tv.nomercy.player.core.ports.CastSender
 
 // While casting, this phone is a remote control and not a second renderer.

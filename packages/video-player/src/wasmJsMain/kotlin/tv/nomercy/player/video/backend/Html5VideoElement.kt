@@ -10,27 +10,7 @@
 
 package tv.nomercy.player.video.backend
 
-// The DOM surface Html5VideoBackend drives, modelled as external JsAny
-// interfaces rather than pulled in from a DOM binding library — Kotlin/Wasm
-// JS interop has no `dynamic`, and this repo's convention (CafExternal.kt,
-// WebReceiverClientCapabilities.kt) is a hand-written external declaration
-// per member actually used, not a whole-lib.dom surface nothing here needs.
-
-internal external interface JsTimeRanges : JsAny {
-	val length: Int
-}
-
-@JsFun("(ranges, i) => ranges.start(i)")
-internal external fun jsTimeRangeStart(
-	ranges: JsTimeRanges,
-	index: Int,
-): Double
-
-@JsFun("(ranges, i) => ranges.end(i)")
-internal external fun jsTimeRangeEnd(
-	ranges: JsTimeRanges,
-	index: Int,
-): Double
+import tv.nomercy.player.core.ports.JsMediaElement
 
 internal external interface JsTextTrack : JsAny {
 	val kind: JsString
@@ -66,30 +46,6 @@ internal external fun jsAudioTrackAt(
 	index: Int,
 ): JsAudioTrack
 
-internal external interface JsMediaError : JsAny {
-	val code: Int
-	val message: JsString?
-}
-
-internal external interface JsVideoSettings : JsAny {
-	var volume: Double
-	var muted: Boolean
-	var playbackRate: Double
-	var preload: JsString
-}
-
-internal external interface JsVideoState : JsAny {
-	val duration: Double
-	val paused: Boolean
-	val ended: Boolean
-	val readyState: Int
-	val buffered: JsTimeRanges
-	val seekable: JsTimeRanges
-	val error: JsMediaError?
-}
-
-// `audioTracks` is a non-standard Chrome/Edge extension, nullable so a browser
-// without it degrades to zero audio tracks rather than throwing.
 internal external interface JsVideoPicture : JsAny {
 	val videoWidth: Int
 	val videoHeight: Int
@@ -97,38 +53,9 @@ internal external interface JsVideoPicture : JsAny {
 	val audioTracks: JsAudioTrackList?
 }
 
-internal external interface JsVideoEvents : JsAny {
-	fun addEventListener(
-		type: JsString,
-		listener: (JsAny) -> Unit,
-	)
-
-	fun removeEventListener(
-		type: JsString,
-		listener: (JsAny) -> Unit,
-	)
-}
-
-// The subset of HTMLVideoElement this backend touches.
 internal external interface JsVideoElement :
-	JsVideoSettings,
-	JsVideoState,
-	JsVideoPicture,
-	JsVideoEvents {
-	var src: JsString
-	var currentTime: Double
-
-	fun play(): JsAny?
-
-	fun pause()
-
-	fun load()
-
-	fun removeAttribute(name: JsString)
-}
+	JsMediaElement,
+	JsVideoPicture
 
 @JsFun("() => document.createElement('video')")
 internal external fun jsCreateVideoElement(): JsVideoElement
-
-@JsFun("(el) => { el.pause(); el.removeAttribute('src'); el.load(); }")
-internal external fun jsResetVideoElement(el: JsVideoElement)

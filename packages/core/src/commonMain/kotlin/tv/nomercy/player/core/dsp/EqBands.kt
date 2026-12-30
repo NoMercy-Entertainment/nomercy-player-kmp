@@ -15,9 +15,21 @@ package tv.nomercy.player.core.dsp
 // other two are the layout.
 public data class EqBand(
 	val frequency: Int,
+	@get:Deprecated("Use gain", ReplaceWith("gain"))
 	val gainDb: Double,
+	@get:Deprecated("Use qualityFactor", ReplaceWith("qualityFactor"))
 	val bandwidth: Double = DEFAULT_BANDWIDTH,
-)
+) {
+	public val gain: Double = gainDb
+	public val qualityFactor: Double = bandwidth
+	public val type: String get() = "peaking"
+
+	public constructor(
+		frequency: Int,
+		gain: Number,
+		qualityFactor: Double = DEFAULT_BANDWIDTH,
+	) : this(frequency = frequency, gainDb = gain.toDouble(), bandwidth = qualityFactor)
+}
 
 // One for every band, which is what a ten-band graphic equaliser wants: narrow
 // enough that adjacent sliders do different things, wide enough that a boost

@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.video.thumbnails.SpriteCue
 
 // Skia rather than ImageIO, because sheets are webp and a stock JDK has no
 // reader for it — ImageIO returns null and the preview is silently blank.

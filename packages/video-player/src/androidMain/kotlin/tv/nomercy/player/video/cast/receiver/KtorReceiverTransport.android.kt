@@ -37,8 +37,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tv.nomercy.player.core.plugins.cast.CastErrorCodes
 import tv.nomercy.player.core.plugins.cast.CastException
-import tv.nomercy.player.video.cast.CastFailureListeners
-import tv.nomercy.player.video.cast.RemoteQualityLevel
+import tv.nomercy.player.core.plugins.cast.CastFailureListeners
+import tv.nomercy.player.core.plugins.cast.RemoteQualityLevel
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
 

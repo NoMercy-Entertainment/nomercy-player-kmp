@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tv.nomercy.player.video.ui.tv.FluentIcons
+import tv.nomercy.player.ui.FluentIcons
 
 // A row in any of the settings lists.
 //

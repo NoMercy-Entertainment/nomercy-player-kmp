@@ -17,8 +17,16 @@ import tv.nomercy.player.core.ports.PlatformContext
 // the Android client merges three separate signals, and those two disagree about
 // the same television — which is how a set-top box ends up with touch zones
 // drawn for a finger that is not there.
-public interface DeviceCapabilities {
+public interface DeviceFormFactor {
 	public val formFactor: FormFactor
+	public val isTv: Boolean get() = formFactor == FormFactor.Tv
+	public val isMobile: Boolean get() = formFactor == FormFactor.Phone || formFactor == FormFactor.Tablet
+	public val isDesktop: Boolean get() = formFactor == FormFactor.Desktop
+}
+
+public interface DeviceCapabilities : DeviceFormFactor {
+	override val formFactor: FormFactor
+	public val hdrDisplay: Boolean get() = hasHdrDisplay
 
 	// A directional pad: a remote, or a gamepad. Not the same question as the
 	// form factor, because a phone with a controller attached has one and a
@@ -55,7 +63,7 @@ public interface DeviceCapabilities {
 	// give four answers to one question. A television is the case that needs it:
 	// there is no pointer, so every control has to be reachable by direction.
 	public val prefersFocusNavigation: Boolean
-		get() = formFactor == FormFactor.Tv
+		get() = isTv
 }
 
 public enum class FormFactor { Phone, Tablet, Tv, Desktop }

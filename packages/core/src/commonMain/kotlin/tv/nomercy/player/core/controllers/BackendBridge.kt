@@ -243,7 +243,9 @@ public class BackendBridge(
 		forward(backend, CanonicalBackendEvent.SOURCE_REFUSED, SourceEvents.Refused)
 		listen(backend, CanonicalBackendEvent.SOURCE_SWITCHED) { payload ->
 			(payload as? SourceSwitched)?.let { move ->
-				ctx.emit(SourceEvents.Switched, move.copy(fileId = ctx.offers?.held?.fileIdOf(move.to)))
+				val held = ctx.offers?.held
+				val details = move.withDetails(held?.fileIdOf(move.to), held?.session?.verdicts?.get(move.to))
+				ctx.emit(SourceEvents.Switched, details)
 			}
 		}
 		listen(backend, CanonicalBackendEvent.SOURCE_CHOSEN) { payload ->
@@ -372,7 +374,7 @@ public class BackendBridge(
 		// progressIntervalMs by TimeController, the same as the reference —
 		// emitting it here put a save-the-watch-position handler on the
 		// engine's own tick rate, several writes a second per viewer.
-		ctx.emit(CoreEvents.Time, TimeUpdate(time = time, duration = duration, percentage = percentage))
+		ctx.emit(CoreEvents.Time, TimeUpdate(time, duration, percentage, ctx.backend?.buffered()))
 	}
 
 	// Every subscription is remembered so detaching a backend really detaches

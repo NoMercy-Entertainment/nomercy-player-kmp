@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.episodeLabel

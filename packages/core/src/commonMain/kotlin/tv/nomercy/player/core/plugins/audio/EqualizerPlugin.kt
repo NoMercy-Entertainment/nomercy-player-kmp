@@ -101,41 +101,28 @@ public open class EqualizerPlugin(
 		stage?.let { PreGainStage.release(it) }
 	}
 
-	// Whatever the listener left behind, put back before anything reads it.
-	//
-	// Asynchronous because storage is: one contract covers a synchronous
-	// preference file and a remote store, and the plugin cannot know which it
-	// was given. The web restores inside its own use() only because a browser's
-	// localStorage answers immediately, and its own docblock admits an async
-	// backend restores late there too.
 	override fun use() {
 		val initial = opts.preset?.let { name -> presets().firstOrNull { it.name == name } }
 		if (initial != null) {
-			current = initial.bands
+			current = initial.values
 			chosenPreset = initial.name
 		}
 		if (initial != null || current != EqBands.DEFAULT) snapAll(current, pre)
-		if (opts.persistKey == null || !opts.autoLoad) return
+		if (opts.persistKey == null || !opts.autoLoad) return emit(EqualizerEventKeys.Ready, Unit)
 
 		this.launch {
-			val restored: EqualizerState? = store.loadPersisted(storage)
+			val restored = store.loadPersisted(storage)
 			if (restored != null) {
 				store.replaceAll(restored.customPresets)
-
-				// An empty band list is a blob written before a curve was ever
-				// set. Applying it would flatten a chain the listener has since
-				// built rather than leave it where it is.
-				if (restored.bands.isNotEmpty()) {
-					current = restored.bands
-					chosenPreset = restored.preset
-					pre = restored.preGain
-					snapAll(current, pre)
-				}
+				if (restored.bands.isNotEmpty()) applyCurve(restored)
 			}
+			emit(EqualizerEventKeys.Ready, Unit)
 		}
 	}
 
 	public open fun bands(): List<EqBand> = current
+
+	public fun band(frequencyHz: Int): Double = current.firstOrNull { it.frequency == frequencyHz }?.gain ?: 0.0
 
 	// One band, which is what a slider drag is. The graph is told about this
 	// band only — rebuilding the whole chain on every drag frame drops the
@@ -155,14 +142,24 @@ public open class EqualizerPlugin(
 		rampBand(frequencyHz, gainDb)
 		persist()
 		emit(EqualizerEventKeys.BandChanged, EqualizerEvents.BandChanged(current[index]))
+		announceCurve()
 	}
 
+	public fun preGainDb(): Double = linearToDb(pre)
+
+	public fun preGainDb(gainDb: Double): Unit = setHeadroom(dbToLinear(gainDb) - 1.0)
+
+	@Deprecated("Use preGainDb() for decibels. This getter returns a linear multiplier.")
 	public open fun preGain(): Double = pre
 
-	public open fun preGain(sliderValue: Double) {
+	@Deprecated("Use preGainDb(gainDb) for decibels. This setter accepts a slider offset.")
+	public open fun preGain(sliderValue: Double): Unit = setHeadroom(sliderValue)
+
+	private fun setHeadroom(sliderValue: Double) {
 		pre = EqBands.preGainLinear(sliderValue)
 		rampPreGain(pre)
 		persist()
+		announceCurve()
 	}
 
 	// Replacing a built-in keeps its menu position. Removing the override reveals the original.
@@ -193,11 +190,12 @@ public open class EqualizerPlugin(
 	public open fun preset(name: String) {
 		val preset: EqPreset = presets().firstOrNull { it.name == name } ?: EqPresets.byName(name) ?: return
 
-		current = preset.bands
+		current = preset.values
 		chosenPreset = preset.name
 		snapAll(current, pre)
 		persist()
 		emit(EqualizerEventKeys.PresetChanged, EqualizerEvents.PresetChanged(preset.name))
+		announceCurve()
 	}
 
 	public open fun reset() {
@@ -206,6 +204,8 @@ public open class EqualizerPlugin(
 		pre = 1.0
 		snapAll(current, pre)
 		persist()
+		emit(EqualizerEventKeys.PresetChanged, EqualizerEvents.PresetChanged(null))
+		announceCurve(null)
 	}
 
 	public open fun enabled(equalizer: Boolean) {
@@ -252,6 +252,7 @@ public open class EqualizerPlugin(
 		current = current.toMutableList().also { it[index] = it[index].copy(bandwidth = safe) }
 		graph?.setEqBands(current)
 		persist()
+		announceCurve()
 	}
 
 	// The ranges a slider should be built from, so a UI does not hardcode them
@@ -289,7 +290,9 @@ public open class EqualizerPlugin(
 	// nothing when autoSave is off — which left a host that turned autoSave off
 	// with no way to save at all, so its viewers' settings were simply lost.
 	public open suspend fun save() {
+		if (opts.persistKey == null) return
 		store.save(storage, snapshot())
+		emit(EqualizerEventKeys.Saved, Unit)
 	}
 
 	// The other half of the same pair. Reading the curve back is what setup
@@ -299,11 +302,20 @@ public open class EqualizerPlugin(
 		val restored: EqualizerState = store.loadPersisted(storage) ?: return
 		if (restored.bands.isEmpty()) return
 
+		store.replaceAll(restored.customPresets)
+		applyCurve(restored)
+		announceCurve()
+	}
+
+	private fun applyCurve(restored: EqualizerState) {
 		current = restored.bands
 		chosenPreset = restored.preset
 		pre = restored.preGain
-		store.replaceAll(restored.customPresets)
 		snapAll(current, pre)
+	}
+
+	private fun announceCurve(name: String? = chosenPreset) {
+		emit(EqualizerEventKeys.Changed, EqualizerEvents.Changed(current.toList(), name))
 	}
 
 	private fun snapshot(): EqualizerState =
@@ -319,19 +331,8 @@ public open class EqualizerPlugin(
 	// needs a host, and a consumer who asked for no persistence should not need
 	// one to move a slider.
 	private fun persist() {
-		if (opts.persistKey == null) return
-
-		this.launch {
-			store.autoSave(
-				storage,
-				EqualizerState(
-					bands = current,
-					preset = chosenPreset,
-					preGain = pre,
-					customPresets = store.customPresets(),
-				),
-			)
-		}
+		if (opts.persistKey == null || !opts.autoSave) return
+		this.launch { save() }
 	}
 
 	// A drag ramps; a preset, a reset or a restore is a deliberate switch and
@@ -473,6 +474,14 @@ private const val RAMP_EPSILON: Double = 0.0005
 // only see the changes it made itself, so a preset applied from a remote, a
 // restored session or another view leaves every slider showing the old curve.
 public object EqualizerEventKeys {
+	public val Ready: EventKey<Unit> = EventKey("ready")
+	public val Changed: EventKey<EqualizerEvents.Changed> = EventKey("change")
+	public val Saved: EventKey<Unit> = EventKey("saved")
+
+	public val ReadyOnPlayer: EventKey<Unit> = pluginEventKey(EqualizerPlugin.Manifest, Ready.name)
+	public val ChangedOnPlayer: EventKey<EqualizerEvents.Changed> = pluginEventKey(EqualizerPlugin.Manifest, Changed.name)
+	public val SavedOnPlayer: EventKey<Unit> = pluginEventKey(EqualizerPlugin.Manifest, Saved.name)
+
 	/** A band's gain moved. Carries the band as it now stands. */
 	public val BandChanged: EventKey<EqualizerEvents.BandChanged> = EventKey("band:changed")
 

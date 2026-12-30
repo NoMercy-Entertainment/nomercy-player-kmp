@@ -173,30 +173,16 @@ internal class SidecarSubtitleCues(
 		val crossing: CueCrossing<TextPayload> = started.advanceTo(seconds)
 		if (!crossing.changed) return
 
-		// The crossing itself, on the player's own channel.
-		//
-		// cue:enter and cue:exit were declared, catalogued and emitted by
-		// nothing: the tracker computed both halves and handed them to a caller
-		// that announced only the resulting LIST. A consumer wiring
-		// `on('cue:enter')` — which is what the reference documents, and how a
-		// karaoke overlay or an analytics hook is written — heard nothing ever,
-		// while `subtitleCue` fired beside it.
 		if (channel == CoreEvents.SubtitleCue) {
-			crossing.entered.forEach { cue -> host.emit(CoreEvents.CueEnter, eventOf(cue)) }
-			crossing.exited.forEach { cue -> host.emit(CoreEvents.CueExit, eventOf(cue)) }
+			crossing.entered.forEach { cue -> host.emit(CoreEvents.CueEnter, started.eventOf(cue)) }
+			crossing.exited.forEach { cue -> host.emit(CoreEvents.CueExit, started.eventOf(cue)) }
 		}
 
 		announce(started.active.map { cueOf(it.payload) })
 	}
 
-	// Seconds on the wire, as the reference's payload carries them.
-	private fun eventOf(cue: Cue<TextPayload>): CueEvent =
-		CueEvent(
-			id = cue.id,
-			startTime = cue.start,
-			endTime = cue.end,
-			text = cue.payload.text,
-		)
+	private fun CueTracker<TextPayload>.eventOf(cue: Cue<TextPayload>): CueEvent =
+		CueEvent(eventFor(cue), cue.id, cue.payload.text)
 
 	private fun announce(cues: List<SubtitleCue>) {
 		host.emit(channel, SubtitleCueChange(cues = cues, language = language))

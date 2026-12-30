@@ -17,12 +17,17 @@ import tv.nomercy.player.video.input.PlayerCommands
 public data class TouchZoneOptions(
 	/** Zero follows the player, including later changes. */
 	val seekSeconds: Double = 0.0,
-	@get:Deprecated("Use doubleTapThreshold", ReplaceWith("doubleTapThreshold"))
+	@get:Deprecated("Use doubleTapThresholdMs", ReplaceWith("doubleTapThresholdMs"))
 	val doubleTapWindowMs: Long = DOUBLE_TAP_THRESHOLD_MS,
 	val disableClickToPause: Boolean = false,
 ) {
 	/** How long after a tap a second one still counts as a double, in milliseconds. */
-	public val doubleTapThreshold: Long = doubleTapWindowMs
+	public val doubleTapThresholdMs: Long = doubleTapWindowMs
+
+	@get:Deprecated("Use doubleTapThresholdMs", ReplaceWith("doubleTapThresholdMs"))
+	public val doubleTapThreshold: Long get() = doubleTapThresholdMs
+
+	public constructor(doubleTapThresholdMs: Long) : this(doubleTapWindowMs = doubleTapThresholdMs)
 
 	public constructor(
 		doubleTapThreshold: Long,
@@ -97,7 +102,7 @@ public open class TouchZonesPlugin(
 			PluginOptionField.Number(
 				key = "doubleTapWindowMs",
 				label = "Double-tap window (ms)",
-				value = opts.doubleTapThreshold.toDouble(),
+				value = opts.doubleTapThresholdMs.toDouble(),
 				min = MIN_DOUBLE_TAP_MS,
 				max = MAX_DOUBLE_TAP_MS,
 				step = TOUCH_STEP_MS,
@@ -131,7 +136,7 @@ public open class TouchZonesPlugin(
 		atMs: Long,
 	): TouchAction {
 		val zone: TouchZone = zoneAt(x, y, volumeZones)
-		val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapThreshold
+		val withinWindow: Boolean = atMs - lastTapAtMs <= opts.doubleTapThresholdMs
 		val sameZone: Boolean = zone == lastZone
 
 		// A run that has gone quiet, or that the viewer has left, is over.

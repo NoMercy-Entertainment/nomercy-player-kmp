@@ -8,8 +8,6 @@
 
 package tv.nomercy.player.video.thumbnails
 
-import tv.nomercy.player.core.cues.SpriteCue
-
 // Where a scrub position lands in a sprite sheet.
 //
 // Kept here rather than beside the decoded bitmap because none of it needs one,

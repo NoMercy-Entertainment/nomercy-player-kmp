@@ -60,7 +60,7 @@ public object ResumeGuard {
 	 */
 	public fun startPositionMs(item: VideoPlaylistItem): Long {
 		val saved: Double = item.progress?.time ?: 0.0
-		val duration: Double = item.durationSeconds ?: 0.0
+		val duration: Double = item.duration ?: 0.0
 		if (saved <= 0.0 || duration <= 0.0) return 0L
 
 		return startPositionMs(saved.toLong(), duration.toLong())

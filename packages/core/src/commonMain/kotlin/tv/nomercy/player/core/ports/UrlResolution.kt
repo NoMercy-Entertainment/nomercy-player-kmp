@@ -45,19 +45,30 @@ public data class ResolvedUrl(
 	val href: String,
 	val scheme: String = "",
 	val origin: String = "",
+	@get:Deprecated("Use pathname", ReplaceWith("pathname"))
 	val path: String = "",
+	@get:Deprecated("Use ext", ReplaceWith("ext"))
 	val extension: String = "",
+	@get:Deprecated("Use search", ReplaceWith("search"))
 	val query: String = "",
+	@get:Deprecated("Use hash", ReplaceWith("hash"))
 	val fragment: String = "",
 	val relative: Boolean = false,
 ) {
+	public val pathname: String = path
+	public val ext: String = extension
+	public val search: String = query
+	public val hash: String = fragment
+	public val searchParams: List<Pair<String, String>>
+		get() = queryParameters().map { (name, value) -> name.formValue() to value.formValue() }
+
 	override fun toString(): String = href
 
 	// The query as pairs, decoded far enough to read a token or a start time.
 	// Repeated keys keep every value: a playlist url with two `t` parameters is
 	// malformed, and silently dropping one hides that.
 	public fun queryParameters(): List<Pair<String, String>> =
-		query
+		search
 			.removePrefix("?")
 			.split("&")
 			.filter { it.isNotEmpty() }
@@ -65,6 +76,29 @@ public data class ResolvedUrl(
 				val separator: Int = pair.indexOf('=')
 				if (separator < 0) pair to "" else pair.take(separator) to pair.substring(separator + 1)
 			}
+}
+
+private const val ESCAPE_LENGTH = 3
+private const val HEX_RADIX = 16
+
+private fun String.formValue(): String {
+	val bytes = replace('+', ' ').encodeToByteArray()
+	var read = 0
+	var written = 0
+	while (read < bytes.size) {
+		val decoded = bytes.escapedByte(read)
+		bytes[written++] = decoded ?: bytes[read]
+		read += if (decoded == null) 1 else ESCAPE_LENGTH
+	}
+	return bytes.decodeToString(endIndex = written)
+}
+
+private fun ByteArray.escapedByte(index: Int): Byte? {
+	if (this[index] != '%'.code.toByte() || index + ESCAPE_LENGTH > size) return null
+	val high = this[index + 1].toInt().toChar().digitToIntOrNull(HEX_RADIX)
+	val low = this[index + 2].toInt().toChar().digitToIntOrNull(HEX_RADIX)
+	if (high == null || low == null) return null
+	return (high * HEX_RADIX + low).toByte()
 }
 
 // What a host gets when it takes over resolution.

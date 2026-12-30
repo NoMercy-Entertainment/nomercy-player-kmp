@@ -52,6 +52,10 @@ public class MetricsController(
 	private val custom: MutableMap<String, Double> = mutableMapOf()
 	private var startedAt: Long? = null
 	private var waitingSince: Long? = null
+	internal var setupStartedAt: Long? = null
+	private var joinTimeMs: Double? = null
+	private var decoderStalls = 0
+	private var firstFrameSeen = false
 
 	// Wall-clock milliseconds, through the injected clock.
 	//
@@ -74,7 +78,10 @@ public class MetricsController(
 			// waiting — at zero for exactly as long as the wait lasts.
 			bufferingSeconds = counters.bufferingSeconds + inFlightWaitSeconds(),
 			custom = custom.toMap(),
-		)
+		).also {
+			it.joinTimeMs = joinTimeMs
+			it.decoderStalls = decoderStalls.takeIf { count -> count > 0 }
+		}
 
 	/**
 	 * A stall started.
@@ -83,8 +90,11 @@ public class MetricsController(
 	 * stalled separately and a single stall raises both — counting each would
 	 * report twice the buffering events that happened.
 	 */
-	public fun onWaitingStarted() {
+	public fun onWaitingStarted(): Unit = onWaitingStarted(seeking = false)
+
+	internal fun onWaitingStarted(seeking: Boolean) {
 		if (waitingSince != null) return
+		if (firstFrameSeen && !seeking) decoderStalls++
 
 		waitingSince = now()
 		counters = counters.copy(bufferingEvents = counters.bufferingEvents + 1)
@@ -106,9 +116,11 @@ public class MetricsController(
 	 * cost of starting the film.
 	 */
 	public fun onFirstFrame() {
-		if (counters.startupSeconds > 0.0) return
+		if (firstFrameSeen || counters.startupSeconds > 0.0) return
 
 		val since: Long = startedAt ?: return
+		firstFrameSeen = true
+		if (joinTimeMs == null) joinTimeMs = setupStartedAt?.let { (now() - it).toDouble() }
 		counters = counters.copy(startupSeconds = secondsSince(since))
 		onWaitingEnded()
 	}
@@ -150,6 +162,8 @@ public class MetricsController(
 	// playing" with how long the app has been open.
 	public fun startSession() {
 		startedAt = now()
+		decoderStalls = 0
+		firstFrameSeen = false
 		waitingSince = null
 		counters = PlaybackMetrics()
 		custom.clear()

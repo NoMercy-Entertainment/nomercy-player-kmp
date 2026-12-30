@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.controllers.ComposedPlayer
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
@@ -51,6 +50,7 @@ import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.input.TvKeyHandlerPlugin
 import tv.nomercy.player.video.input.VideoKeyHandlerPlugin
 import tv.nomercy.player.video.input.playerCommandsOf
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.tv.Scheduler
 import tv.nomercy.player.video.tv.TvChapter
 import tv.nomercy.player.video.ui.chrome.menus.MenuState

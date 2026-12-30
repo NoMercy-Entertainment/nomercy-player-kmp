@@ -8,13 +8,13 @@
 
 package tv.nomercy.player.core.ports
 
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.core.cues.VttSpriteCue
 import tv.nomercy.player.core.media.PlaylistItem
 
 public interface ThumbnailSource {
 	public suspend fun load(item: PlaylistItem): Boolean
 
-	public fun lookup(timeSeconds: Double): SpriteCue?
+	public fun lookup(timeSeconds: Double): VttSpriteCue?
 
 	public fun unload()
 }

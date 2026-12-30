@@ -181,7 +181,7 @@ public data class PluginDisabledPayload(
 
 public data class PluginDisposedPayload(
 	val id: String,
-)
+) : Map<String, Any?> by mapOf("id" to id)
 
 public data class PluginEnabledPayload(
 	val id: String,
@@ -195,7 +195,7 @@ public data class PluginFailedPayload(
 public data class PluginInstalledPayload(
 	val id: String,
 	val version: String,
-)
+) : Map<String, Any?> by mapOf("id" to id, "version" to version)
 
 public data class PluginOptsChangedPayload(
 	val id: String,

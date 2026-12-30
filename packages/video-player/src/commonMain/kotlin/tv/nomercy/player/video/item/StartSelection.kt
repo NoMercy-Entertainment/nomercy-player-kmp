@@ -15,8 +15,16 @@ package tv.nomercy.player.video.item
 // zero would be a seek nobody asked for.
 public data class StartSelection(
 	val index: Int,
+	@get:Deprecated("Use resumeTime", ReplaceWith("resumeTime"))
 	val resumeSeconds: Double? = null,
-)
+) {
+	public val resumeTime: Double? = resumeSeconds
+
+	public constructor(
+		index: Int,
+		resumeTime: Number?,
+	) : this(index = index, resumeSeconds = resumeTime?.toDouble())
+}
 
 // The continue-watching rule, ported from the reference's start-selection.
 //
@@ -45,7 +53,7 @@ public fun pickStartItem(items: List<VideoPlaylistItem>): StartSelection {
 	val mostRecent: VideoPlaylistItem? =
 		items
 			.filter { it.progress != null }
-			.maxByOrNull { it.progress?.timestamp ?: Long.MIN_VALUE }
+			.maxByOrNull { it.progress?.timestampMs ?: Long.MIN_VALUE }
 
 	val progress: WatchProgress = mostRecent?.progress ?: return StartSelection(index = 0)
 	val index: Int = items.indexOf(mostRecent)
@@ -55,7 +63,7 @@ public fun pickStartItem(items: List<VideoPlaylistItem>): StartSelection {
 		// rolling past the end would leave nothing to play.
 		StartSelection(index = minOf(index + 1, items.size - 1))
 	} else {
-		StartSelection(index = index, resumeSeconds = progress.time?.takeIf { it > 0.0 })
+		StartSelection(index = index, resumeTime = progress.time?.takeIf { it > 0.0 })
 	}
 }
 

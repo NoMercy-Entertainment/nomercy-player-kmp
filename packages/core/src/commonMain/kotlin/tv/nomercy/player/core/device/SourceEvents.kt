@@ -49,4 +49,13 @@ public data class SourceSwitched(
 	val atSeconds: Double,
 	/** The file [to] comes from. Null: the offer names none. */
 	val fileId: String? = null,
-)
+) {
+	public var verdicts: Map<Part, Verdict>? = null
+		private set
+
+	internal fun withDetails(
+		file: String?,
+		judgments: Map<Part, Verdict>?,
+	): SourceSwitched =
+		copy(fileId = file ?: fileId).also { it.verdicts = judgments?.toMap() ?: verdicts }
+}

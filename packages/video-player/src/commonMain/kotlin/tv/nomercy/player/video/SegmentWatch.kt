@@ -31,14 +31,14 @@ internal class SegmentWatch(
 	) {
 		player.clearSegment()
 		val opened: Long = generation
-		player.time(segment.startTime)
+		player.time(segment.startSec)
 		if (opened != generation) return
 		var closing = false
 		watch =
 			player.on(CoreEvents.Time) { update ->
-				if (!closing && update.time >= segment.endTime) {
+				if (!closing && update.time >= segment.endSec) {
 					closing = true
-					player.emit(VideoEvents.SegmentBoundary, segment)
+					player.emit(VideoEvents.SegmentBoundary, segment.withAction(onEnd))
 					scope.launch {
 						if (opened == generation) finish(segment, onEnd)
 						closing = false
@@ -58,7 +58,7 @@ internal class SegmentWatch(
 		onEnd: SegmentEndBehaviour,
 	) {
 		if (onEnd == SegmentEndBehaviour.Loop) {
-			player.time(segment.startTime)
+			player.time(segment.startSec)
 		} else {
 			player.clearSegment()
 			if (onEnd == SegmentEndBehaviour.Hold) player.pause()

@@ -15,7 +15,6 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.pluginEventKey
 import tv.nomercy.player.core.ports.AudioDspGraph
-import kotlin.math.pow
 
 public data class MixerOptions(
 	@get:Deprecated("Use gain", ReplaceWith("gain"))
@@ -176,22 +175,14 @@ public open class MixerPlugin(
 				StoredMixerState(gain = currentGainDb, pan = currentPan, muted = isMutedNow),
 				StoredMixerState.serializer(),
 			)
+			emit(MixerEvents.Saved, Unit)
 		}
 	}
 
 	// Every change, because there is no moment a mixer is "done" being adjusted
 	// and a host that had to call save would eventually ship one that forgot.
 	private fun autoSave() {
-		val key: String = opts.persistKey ?: return
-		if (applying) return
-
-		this.launch {
-			storage.setJSON(
-				key,
-				StoredMixerState(gain = currentGainDb, pan = currentPan, muted = isMutedNow),
-				StoredMixerState.serializer(),
-			)
-		}
+		if (!applying) save()
 	}
 
 	/**
@@ -314,8 +305,6 @@ public open class MixerPlugin(
 			rampJob?.cancel()
 		}
 	}
-
-	private fun dbToLinear(db: Double): Double = TEN.pow(db / DB_PER_DECADE)
 }
 
 // A 60 Hz ramp, matching the rate a browser's own audio param automation is
@@ -336,6 +325,9 @@ private const val RAMP_EPSILON: Double = 0.0005
 // error — it is a listener that never fires. This file was written with only
 // the first half and the test caught it.
 public object MixerEvents {
+	public val Saved: EventKey<Unit> = EventKey("saved")
+	public val SavedOnPlayer: EventKey<Unit> = pluginEventKey(MixerPlugin.Manifest, Saved.name)
+
 	public val GainChanged: EventKey<Double> = EventKey("gain:changed")
 
 	public val PanChanged: EventKey<Double> = EventKey("pan:changed")
@@ -359,12 +351,6 @@ public object MixerEvents {
 
 /** The web's 24 dB ceiling. */
 public const val DEFAULT_MAX_GAIN_DB: Double = 24.0
-
-private const val TEN: Double = 10.0
-
-// Amplitude, not power: 20 rather than 10. Using 10 here halves every boost a
-// listener asks for and is the classic way to get this wrong.
-private const val DB_PER_DECADE: Double = 20.0
 
 // The mixer's whole position, as one stored value.
 //

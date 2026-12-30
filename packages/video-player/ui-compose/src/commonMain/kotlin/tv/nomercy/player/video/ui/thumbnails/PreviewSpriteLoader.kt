@@ -12,8 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.cues.parseVttSprite
+import tv.nomercy.player.video.thumbnails.SpriteCue
 
 // Fetches a sprite sheet and its layout, and hands back something scrubbable.
 //

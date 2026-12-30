@@ -194,7 +194,7 @@ internal class OfferedSources(
 			return ctx.emit(SourceEvents.Chosen, chosen.copy(fileId = held?.fileIdOf(chosen.id)))
 		}
 		val move = SourceSwitched(left.first, chosen.id, left.second, chosen.atSeconds)
-		ctx.emit(SourceEvents.Switched, move.copy(fileId = held?.fileIdOf(chosen.id)))
+		ctx.emit(SourceEvents.Switched, move.withDetails(held?.fileIdOf(chosen.id), chosen.verdicts))
 		// After the switch is noted, so its answer is still the one of the source left behind.
 		ctx.reportLog.nowPlaying(chosen.copy(fileId = held?.fileIdOf(chosen.id)))
 	}

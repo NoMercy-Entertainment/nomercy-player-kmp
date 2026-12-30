@@ -273,6 +273,8 @@ class DefaultTracksAndSegmentsTest {
 			val (subject, backend) = playing()
 			val window = SegmentOptions(startSec = 2.5, endSec = 5.0)
 			assertEquals(SegmentEndBehaviour.Advance, window.onEnd)
+			val boundaries = mutableListOf<SegmentBoundary>()
+			subject.on(VideoEvents.SegmentBoundary) { boundaries += it }
 			subject.playSegment(window.copy(onEnd = SegmentEndBehaviour.Hold))
 			assertEquals(2.5, subject.time())
 			backend.tick(4.9)
@@ -280,6 +282,12 @@ class DefaultTracksAndSegmentsTest {
 			assertEquals(PlayState.PLAYING, subject.playState())
 			backend.tick(5.0)
 			runCurrent()
+			val boundary = boundaries.single()
+			assertEquals(window.startSec, boundary.startSec)
+			assertEquals(window.endSec, boundary.endSec)
+			assertEquals(boundary.startTime, boundary.startSec)
+			assertEquals(boundary.endTime, boundary.endSec)
+			assertEquals(SegmentEndBehaviour.Hold, boundary.onEnd)
 			assertEquals(PlayState.PAUSED, subject.playState())
 			subject.dispose()
 		}

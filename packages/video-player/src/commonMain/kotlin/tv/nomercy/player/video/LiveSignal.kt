@@ -23,7 +23,7 @@ internal class LiveSignal(
 	fun value(): Boolean {
 		val backend = context.backend as? VideoBackend ?: return false
 		val open = backend.isLive() || backend.duration() == Double.POSITIVE_INFINITY
-		val length: Double = (context.engineItem as? VideoPlaylistItem)?.durationSeconds ?: 0.0
+		val length: Double = (context.engineItem as? VideoPlaylistItem)?.duration ?: 0.0
 
 		val hasEnd = length.isFinite() && length > 0.0
 		return open && !hasEnd && !context.playsRequestedSource

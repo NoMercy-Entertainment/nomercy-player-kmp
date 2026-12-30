@@ -11,6 +11,8 @@ package tv.nomercy.player.core.errors
 import tv.nomercy.player.core.events.AuthFailedPayload
 import tv.nomercy.player.core.events.BackendErrorPayload
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.PlaylistErrorPayload
+import tv.nomercy.player.core.events.PluginFailedPayload
 import tv.nomercy.player.core.events.PreloadErrorPayload
 import tv.nomercy.player.core.events.StreamError
 
@@ -50,6 +52,8 @@ internal fun redacted(context: Map<String, Any?>): Map<String, Any?> =
 internal fun cleanedEvent(data: Any?): Any? =
 	when (data) {
 		is PlayerErrorEvent -> data.redactedCopy()
+		is PlaylistErrorPayload -> data.copy(url = redacted(data.url), error = redactedValue(data.error))
+		is PluginFailedPayload -> data.copy(error = redactedValue(data.error))
 		is PreloadErrorPayload -> data.copy(error = redactedValue(data.error))
 		is StreamError -> data.redactedCopy()
 		is BackendErrorPayload -> data.copy(error = redactedValue(data.error))

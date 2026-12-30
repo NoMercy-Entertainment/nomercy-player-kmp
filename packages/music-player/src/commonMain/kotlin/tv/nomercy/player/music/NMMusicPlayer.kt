@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.InternalPlayerApi
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.controllers.PlayerContext
+import tv.nomercy.player.core.controllers.routeThrough
 import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.mediaFormatError
@@ -31,6 +32,7 @@ import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.Plugin
+import tv.nomercy.player.core.plugins.cast.CastBackend
 import tv.nomercy.player.core.ports.ALWAYS_MIXED
 import tv.nomercy.player.core.ports.AudioBackend
 import tv.nomercy.player.core.ports.BackendState
@@ -46,7 +48,6 @@ import tv.nomercy.player.core.ports.StreamFactory
 import tv.nomercy.player.core.ports.TransitionBackend
 import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.UnconfiguredPlatform
-import tv.nomercy.player.music.cast.CastBackend
 import tv.nomercy.player.music.queue.SimilarityQuery
 
 // A music player.
@@ -97,6 +98,8 @@ public open class NMMusicPlayer(
 		fetcher: Fetcher? = null,
 		platform: Platform = UnconfiguredPlatform,
 	) : this(audio, audio, id = id, storage = storage, fetcher = fetcher, platform = platform)
+
+	public constructor(backendFactory: () -> AudioBackend) : this(audio = backendFactory())
 
 	init {
 		// Unconditional, unlike the factory's own [register] — a player this
@@ -424,7 +427,7 @@ public open class NMMusicPlayer(
 					engine == null -> "no-transition-backend"
 					else -> null
 				}
-			if (engine == null || refusal != null) return refuse(refusal)
+			if (engine == null || refusal != null) return refuse(refusal, outcome.cause)
 			return runCrossfade(engine, resolved, opts, generation)
 		} finally {
 			// In a finally because an engine that throws mid-fade would
@@ -444,7 +447,7 @@ public open class NMMusicPlayer(
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
 		loadAuthorized(engine, urlToFadeTo(context, fade.to))
-		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAt)
+		if (generation == crossfadeGeneration) engine.primeSecondary(opts.positionMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
 		if (generation != crossfadeGeneration) return false
@@ -486,7 +489,7 @@ public open class NMMusicPlayer(
 		generation: Int,
 	) {
 		loadAuthorized(engine, url)
-		engine.primeSecondary(opts.startAt)
+		engine.primeSecondary(opts.positionMs)
 		if (generation != crossfadeGeneration) return
 
 		opts.at?.let { engine.checkFadeStart(it) }
@@ -547,26 +550,15 @@ public open class NMMusicPlayer(
 		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}
 
-	private fun refuse(reason: String?): Boolean {
-		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason))
+	private fun refuse(reason: String?, cause: Throwable? = null): Boolean {
+		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason, cause))
 		return false
 	}
 
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (MediaBackend) -> MediaBackend): () -> Unit {
 		val inner: MediaBackend = backend() ?: return {}
-		val outer: MediaBackend = wrap(inner)
-		bridge.detach(inner)
-		context.backend = outer
-		bridge.attach(outer)
-
-		return {
-			if (context.backend === outer) {
-				bridge.detach(outer)
-				context.backend = inner
-				bridge.attach(inner)
-			}
-		}
+		return routeThrough(inner, wrap(inner))
 	}
 
 	@InternalPlayerApi
@@ -668,7 +660,7 @@ public open class NMMusicPlayer(
 	}
 }
 
-private const val MILLIS_PER_SECOND = 1000.0
+internal const val MILLIS_PER_SECOND = 1000.0
 
 private const val ALREADY_TRANSITIONING = "already-transitioning"
 

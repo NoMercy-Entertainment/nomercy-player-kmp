@@ -9,7 +9,7 @@
 package tv.nomercy.player.video.ui.thumbnails
 
 import androidx.compose.ui.graphics.ImageBitmap
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.thumbnails.frameIndexAt
 import tv.nomercy.player.video.thumbnails.spriteFrameHeight
 import tv.nomercy.player.video.thumbnails.spriteFrameWidth

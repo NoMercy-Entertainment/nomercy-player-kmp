@@ -10,10 +10,12 @@ package tv.nomercy.player.music.keepalive
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import tv.nomercy.player.core.plugins.keepalive.KeepAliveGate
 import kotlin.reflect.full.declaredMemberProperties
 import kotlin.reflect.jvm.isAccessible
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 // dispose() used to cancel its three named jobs but never the scope that
 // built them. Every one of those jobs is a child of that scope, so the leak
@@ -42,7 +44,7 @@ class KeepAliveGateScopeLifecycleTest {
 
 		val scopeProperty = KeepAliveGate::class.declaredMemberProperties.first { it.name == "scope" }
 		scopeProperty.isAccessible = true
-		val scope = scopeProperty.call(gate) as CoroutineScope
+		val scope = assertIs<CoroutineScope>(scopeProperty.call(gate))
 		val job = requireNotNull(scope.coroutineContext[Job]) { "the gate's scope carries no Job" }
 
 		assertFalse(job.isActive, "dispose() must cancel the scope it built, not only the jobs launched on it")

@@ -32,7 +32,19 @@ public data class TimeUpdate(
 	val time: Double,
 	val duration: Double,
 	val percentage: Double,
-)
+) {
+	public val position: Double get() = time
+	public val remaining: Double get() = remainingSeconds(duration, time)
+	public var buffered: Double? = null
+		private set
+
+	public constructor(time: Double, duration: Double, percentage: Double, buffered: Double?) :
+		this(time, duration, percentage) {
+		this.buffered = buffered
+	}
+}
+
+internal fun remainingSeconds(duration: Double, position: Double): Double = (duration - position).coerceAtLeast(0.0)
 
 // Everything a progress bar needs, from one call at one instant.
 //
@@ -46,7 +58,9 @@ public data class TimeState(
 	val buffered: Double,
 	val remaining: Double,
 	val percentage: Double,
-)
+) {
+	public val position: Double get() = time
+}
 
 // Payload for item. The item is nullable because the cursor legitimately points
 // past the end of an exhausted queue.

@@ -47,7 +47,7 @@ public class VolumeController(
 	) {
 		val outcome = ctx.dispatchBefore(CoreEvents.BeforeVolume, VolumeChange(level.coerceIn(MIN_VOLUME, MAX_VOLUME)))
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.VolumePrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.VolumePrevented, PreventedAction(outcome, opts.source))
 			return
 		}
 
@@ -119,7 +119,7 @@ public class VolumeController(
 
 		val outcome = ctx.dispatchBefore(CoreEvents.BeforeMute, MuteChange(muted))
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.MutePrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.MutePrevented, PreventedAction(outcome, opts.source))
 			return
 		}
 

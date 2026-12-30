@@ -11,6 +11,8 @@ package tv.nomercy.player.core.errors
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.PlaylistErrorPayload
+import tv.nomercy.player.core.events.PluginFailedPayload
 import tv.nomercy.player.core.events.PreloadErrorPayload
 import tv.nomercy.player.core.events.StreamError
 import tv.nomercy.player.core.media.PlaylistItem
@@ -25,6 +27,13 @@ private val SECRETS: List<String> = listOf("jan:", "geheim", "eyJhbGciOi", "abc1
 
 /** No error leaves the player with an address that signs somebody in. */
 class RedactionTest {
+	@Test
+	fun playlistAndPluginErrorsDropCredentials() {
+		val error = IllegalStateException(SIGNED)
+		assertClean(cleanedEvent(PlaylistErrorPayload(SIGNED, error, "failure")).toString())
+		assertClean(cleanedEvent(PluginFailedPayload("example", error)).toString())
+	}
+
 	private fun assertClean(text: String) {
 		SECRETS.forEach { secret -> assertFalse(secret in text, "$secret in $text") }
 	}

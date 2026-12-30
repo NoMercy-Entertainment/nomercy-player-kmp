@@ -63,9 +63,11 @@ import tv.nomercy.player.core.events.FetchCompletePayload
 import tv.nomercy.player.core.events.FetchRetryPayload
 import tv.nomercy.player.core.events.FetchStartPayload
 import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.events.LanguagePayload
 import tv.nomercy.player.core.events.LanguagePreventedPayload
 import tv.nomercy.player.core.events.PlaybackMetrics
 import tv.nomercy.player.core.events.PlayerErrorEvent
+import tv.nomercy.player.core.events.PlaylistErrorPayload
 import tv.nomercy.player.core.events.PlaylistReadyPayload
 import tv.nomercy.player.core.events.PlaylistResolvingPayload
 import tv.nomercy.player.core.events.PreventReason
@@ -87,6 +89,7 @@ import tv.nomercy.player.core.net.AuthFetch
 import tv.nomercy.player.core.net.FetchSignal
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.player.AudioOutputLoss
 import tv.nomercy.player.core.player.AudioTrackState
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.CastState
@@ -348,6 +351,8 @@ public open class ComposedPlayer(
 	public val playerId: String = generatePlayerId(),
 ) : PluginHost,
 	EventFirehose {
+	public val id: String get() = playerId
+
 	private var words: Translator = translator ?: DefaultTranslator()
 	private var platform: Platform = platform
 
@@ -512,8 +517,12 @@ public open class ComposedPlayer(
 		// These three are countable here because core already has the events.
 		// droppedFrames, totalFrames and bitrate come from the engine and are
 		// the backend's to report.
-		context.on(CoreEvents.BackendWaiting) { metrics.onWaitingStarted() }
-		context.on(CoreEvents.BackendStalled) { metrics.onWaitingStarted() }
+		fun recordWait() {
+			metrics.onWaitingStarted(context.seekPosition.target != null || context.phase == PlayerPhase.SEEKING)
+		}
+
+		context.on(CoreEvents.BackendWaiting) { recordWait() }
+		context.on(CoreEvents.BackendStalled) { recordWait() }
 		context.on(CoreEvents.Playing) { metrics.onWaitingEnded() }
 		context.on(CoreEvents.FirstFrame) { metrics.onFirstFrame() }
 
@@ -537,7 +546,13 @@ public open class ComposedPlayer(
 		// be re-reported for the same one, and announcing an unchanged list each
 		// time would rebuild every chapter menu on a tick that moved nothing.
 		context.on(CoreEvents.Duration) { seconds ->
-			if (chapterController.durationChanged(seconds)) publishChapters()
+			val changed = chapterController.durationChanged(seconds)
+			val chapters = chapterController.chapters()
+			if (changed) {
+				publishChapters()
+			} else if (chapterTrack.chapters.lastOrNull()?.end != chapters.lastOrNull()?.end) {
+				chapterTrack = ChapterTrack(chapters)
+			}
 		}
 
 		// Which chapter is playing, announced when it changes.
@@ -575,6 +590,7 @@ public open class ComposedPlayer(
 	// ── Lifecycle ────────────────────────────────────────────────────────────
 
 	public open suspend fun setup(config: PlayerConfig = PlayerConfig()): ComposedPlayer {
+		if (metrics.setupStartedAt == null) metrics.setupStartedAt = metrics.now()
 		setupPlayback(config)
 		activity.bumpActivity()
 		return this
@@ -821,7 +837,7 @@ public open class ComposedPlayer(
 		val outcome: BeforeDispatchResult<BeforeTransferPayload> =
 			context.dispatchBefore(CoreEvents.BeforeTransfer, BeforeTransferPayload(target ?: LOCAL_TARGET))
 		if (outcome.prevented) {
-			context.emit(CoreEvents.TransferPrevented, TransferPreventedPayload(outcome.reason.orEmpty()))
+			context.emit(CoreEvents.TransferPrevented, TransferPreventedPayload(outcome.reason.orEmpty(), outcome.cause))
 			return false
 		}
 
@@ -1583,7 +1599,7 @@ public open class ComposedPlayer(
 			try {
 				fetchPlaylist(url)
 			} catch (failure: PlayerError) {
-				reportPlaylistFailure(failure)
+				reportPlaylistFailure(url, failure)
 				throw failure
 			} catch (cancel: CancellationException) {
 				throw cancel
@@ -1600,7 +1616,7 @@ public open class ComposedPlayer(
 						failure.message ?: "The playlist at $url could not be fetched.",
 						mapOf("url" to url),
 					)
-				reportPlaylistFailure(error)
+				reportPlaylistFailure(url, error)
 				throw error
 			}
 
@@ -1620,7 +1636,7 @@ public open class ComposedPlayer(
 						message = "The playlist at $url could not be read: ${failure.message}",
 						cause = failure,
 					)
-				reportPlaylistFailure(error)
+				reportPlaylistFailure(url, error)
 				throw error
 			}
 
@@ -1668,7 +1684,11 @@ public open class ComposedPlayer(
 	// The general channel comes from report, which is now the one place a
 	// severity is turned into an event. Emitting it here as well delivered the
 	// same failure to the same listener twice.
-	private fun reportPlaylistFailure(error: PlayerError) {
+	private fun reportPlaylistFailure(
+		url: String,
+		error: PlayerError,
+	) {
+		context.emit(CoreEvents.PlaylistError, PlaylistErrorPayload(url, error, error.code))
 		context.emit(CoreEvents.PlaylistResolveError, error.asEvent())
 		report(error)
 	}
@@ -1683,6 +1703,7 @@ public open class ComposedPlayer(
 	// with nothing in it.
 	public open fun qualityLevels(includeUnsupported: Boolean = false): List<QualityLevel> =
 		video?.qualityLevels().orEmpty().filter { includeUnsupported || it.supported }
+			.mapIndexed { index, level -> level.atIndex(index) }
 
 	public open fun quality(): QualityLevel? = video?.quality()
 
@@ -1772,7 +1793,7 @@ public open class ComposedPlayer(
 		if (outcome.prevented) {
 			context.emit(
 				CoreEvents.AudioTrackPrevented,
-				AudioTrackPreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
+				AudioTrackPreventedPayload(outcome.reason ?: LISTENER_PREVENTED, outcome.cause),
 			)
 			return
 		}
@@ -1854,7 +1875,7 @@ public open class ComposedPlayer(
 		if (decision.prevented) {
 			context.emit(
 				CoreEvents.SubtitlePrevented,
-				SubtitlePreventedPayload(reason = decision.reason ?: PreventReason.ListenerPrevented),
+				SubtitlePreventedPayload(decision.reason ?: PreventReason.ListenerPrevented, decision.cause),
 			)
 			return
 		}
@@ -1944,7 +1965,7 @@ public open class ComposedPlayer(
 	private suspend fun mountAudioFocus() {
 		if (plugins.getById(AudioFocusPlugin.id) != null) return
 		val own = audioFocusPlugin(this, playerScope)
-		own.pauseOnRemoval = { configuration.pauseOnOutputLoss }
+		own.pauseOnRemoval = { configuration.audioOutputLoss == AudioOutputLoss.PAUSE }
 		plugins.register(own, null)
 		ownAudioFocus = own
 	}
@@ -2098,6 +2119,22 @@ public open class ComposedPlayer(
 		fn: (T) -> Unit,
 	): Subscription = context.on(key, fn)
 
+	public fun <T> once(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	): Subscription = context.emitter.once(key, fn)
+
+	public fun <T> off(
+		key: EventKey<T>,
+		fn: (T) -> Unit,
+	): Unit = context.emitter.off(key, fn)
+
+	public fun hasListeners(event: String): Boolean = context.emitter.hasListeners(event)
+
+	public fun listenerCount(): Int = context.emitter.listenerCount()
+
+	public fun listenersOf(event: String): List<(Any?) -> Unit> = context.emitter.listenersOf(event)
+
 	// ── EventFirehose ────────────────────────────────────────────────────────
 
 	// The web player inherits this from its emitter, so on('all') has always
@@ -2246,12 +2283,15 @@ public open class ComposedPlayer(
 		if (outcome.prevented) {
 			context.emit(
 				CoreEvents.LanguagePrevented,
-				LanguagePreventedPayload(reason = outcome.reason ?: LISTENER_PREVENTED),
+				LanguagePreventedPayload(outcome.reason ?: LISTENER_PREVENTED, outcome.cause),
 			)
 			return
 		}
 
+		val previous = language()
 		lifecycle.loadLanguage { words.language(lang) }
+		val selected = language()
+		if (selected != previous) context.emit(CoreEvents.Language, LanguagePayload(selected))
 	}
 
 	public open fun addTranslations(bundle: Translations) {

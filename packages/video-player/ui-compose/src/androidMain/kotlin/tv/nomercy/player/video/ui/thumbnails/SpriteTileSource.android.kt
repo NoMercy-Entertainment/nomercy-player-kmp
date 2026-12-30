@@ -20,7 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import tv.nomercy.player.core.cues.SpriteCue
+import tv.nomercy.player.video.thumbnails.SpriteCue
 
 public actual fun spriteTileSource(
 	encodedSheet: ByteArray,

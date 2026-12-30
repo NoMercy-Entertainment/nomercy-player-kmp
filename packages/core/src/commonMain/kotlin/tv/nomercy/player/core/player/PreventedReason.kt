@@ -8,14 +8,7 @@
 
 package tv.nomercy.player.core.player
 
-/**
- * Why something the player was asked to do did not happen.
- *
- * Three reasons, and they are different failures: a listener said no, a delay
- * hook rejected, or a delay hook never answered. Collapsing them into "denied"
- * loses the one distinction a caller can act on — the first is a decision, the
- * third is a bug in somebody's handler.
- */
+/** Reason sent with a prevented action. */
 public enum class PreventedReason(
 	public val id: String,
 ) {
@@ -27,4 +20,6 @@ public enum class PreventedReason(
 
 	/** A delay hook never settled in time. */
 	DELAY_TIMEOUT("delay-timeout"),
+	BACKEND_REFUSED("backend-refused"),
+	NOTHING_LOADED("nothing-loaded"),
 }

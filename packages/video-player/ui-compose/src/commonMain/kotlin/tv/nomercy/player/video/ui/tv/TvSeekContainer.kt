@@ -52,8 +52,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.format.formatSeconds
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.thumbnails.frameIndexAt
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvTransportState

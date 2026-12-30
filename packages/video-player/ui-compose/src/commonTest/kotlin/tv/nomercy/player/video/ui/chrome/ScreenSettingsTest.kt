@@ -112,6 +112,9 @@ class ScreenSettingsTest {
 	fun tapThresholdPreservesTheDeviceWindowUntilOverridden() {
 		assertEquals(400L, TouchZonesOptions().doubleTapTimeout(400L))
 		assertEquals(150L, TouchZonesOptions(doubleTapThreshold = 150L).doubleTapTimeout(400L))
+		val options = TouchZonesOptions(doubleTapThresholdMs = 125L)
+		assertEquals(options.doubleTapThreshold, options.doubleTapThresholdMs)
+		assertEquals(125L, options.doubleTapTimeout(400L))
 	}
 
 	@Test

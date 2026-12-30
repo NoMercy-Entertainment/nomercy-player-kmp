@@ -39,20 +39,6 @@ internal class EqualizerStore(
 		for (preset in presets) custom[preset.name] = preset
 	}
 
-	// The write that follows a change, when the consumer asked for one.
-	//
-	// Two conditions rather than one: a host can keep a key and still turn the
-	// automatic write off, which is how a settings screen commits on close
-	// instead of on every step of a drag.
-	suspend fun autoSave(
-		storage: Storage,
-		state: EqualizerState,
-	) {
-		if (!opts.autoSave) return
-
-		save(storage, state)
-	}
-
 	suspend fun save(
 		storage: Storage,
 		state: EqualizerState,

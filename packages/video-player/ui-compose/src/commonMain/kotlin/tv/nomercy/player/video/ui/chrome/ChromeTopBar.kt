@@ -52,11 +52,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.EpisodeLabels
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.episodeLabel
 import tv.nomercy.player.video.tv.showTitle
-import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.TvChromeStrings
 
 // The name across the top, and the ways out.

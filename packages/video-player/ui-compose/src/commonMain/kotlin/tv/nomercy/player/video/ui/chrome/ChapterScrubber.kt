@@ -37,9 +37,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import tv.nomercy.player.core.cues.SpriteCue
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.core.media.Chapter
+import tv.nomercy.player.video.thumbnails.SpriteCue
 import tv.nomercy.player.video.thumbnails.frameAt
 
 // Dragging a finger or a pointer along the film.

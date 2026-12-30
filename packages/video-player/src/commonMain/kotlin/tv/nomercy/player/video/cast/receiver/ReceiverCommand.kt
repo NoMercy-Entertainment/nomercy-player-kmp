@@ -8,8 +8,8 @@
 
 package tv.nomercy.player.video.cast.receiver
 
+import tv.nomercy.player.core.plugins.cast.RemoteQualityLevel
 import tv.nomercy.player.core.ports.SubtitleTrack
-import tv.nomercy.player.video.cast.RemoteQualityLevel
 
 // One decoded command, whatever it arrived as — the receiver's half of the
 // same verbs [tv.nomercy.player.video.cast.TvControlClient] sends. Decoded

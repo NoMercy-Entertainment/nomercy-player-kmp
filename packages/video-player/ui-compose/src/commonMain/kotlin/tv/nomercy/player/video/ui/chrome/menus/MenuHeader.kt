@@ -27,8 +27,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.TvChromeItem
-import tv.nomercy.player.video.ui.tv.FluentIcons
 import tv.nomercy.player.video.ui.tv.PlayerFocusStyle
 import tv.nomercy.player.video.ui.tv.PlayerIconButton
 

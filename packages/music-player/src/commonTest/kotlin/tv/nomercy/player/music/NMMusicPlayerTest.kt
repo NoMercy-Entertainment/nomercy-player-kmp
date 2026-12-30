@@ -209,6 +209,23 @@ class NMMusicPlayerTest {
 		}
 
 	@Test
+	fun aRejectedCrossfadeCarriesTheFailureToTheListener() =
+		runTest {
+			val (subject, _) = player()
+			subject.configureCrossfade(3.0)
+			subject.queue(listOf(Track("a")))
+			subject.play()
+			val failure = IllegalStateException("transition refused")
+			subject.on(MusicEvents.BeforeCrossfade) { it.delay { throw failure } }
+			val refused = mutableListOf<CrossfadePrevented>()
+			subject.on(MusicEvents.CrossfadePrevented) { refused += it }
+
+			assertFalse(subject.crossfadeTo(Track("b")))
+			assertEquals("delay-rejected", refused.single().reason)
+			assertEquals(failure, refused.single().cause)
+		}
+
+	@Test
 	fun aRefusedCrossfadeIsNotAFailureAndSaysWhy() =
 		runTest {
 			val (subject, _) = player()

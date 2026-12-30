@@ -21,6 +21,32 @@ import kotlin.test.assertEquals
 
 // The web picks a track by its position in the list. Both forms answer alike here.
 class TrackIndexFormsTest {
+	@Test
+	fun playableIndicesPickTheSameLevelsAfterFiltering() {
+		val rig = Rig()
+		val first = rig.backend.levels.first()
+		rig.backend.levels = listOf(first.copy(supported = false), rig.backend.levels.last())
+
+		assertEquals(listOf(0), rig.player.qualityLevels().map { it.index })
+		assertEquals(listOf(0, 1), rig.player.qualityLevels(includeUnsupported = true).map { it.index })
+	}
+
+	@Test
+	fun manifestDefaultIsIndependentOfAudioSelection() {
+		val track = AudioTrack("audio:0", "nl", "Dutch")
+		assertEquals(null, track.default)
+		assertEquals(false, track.withDefault(false).default)
+	}
+
+	@Test
+	fun forcedSidecarReportsItsOwnExtensionAndManifestDefault() {
+		val track = SubtitleTrack("sub:1", "en", "English", forced = true, url = "captions.SRT?part=1")
+		assertEquals("srt", track.ext)
+		assertEquals("forced", track.type)
+		assertEquals(true, track.withDefault(true).default)
+		assertEquals(null, track.copy(url = null).ext)
+	}
+
 	private class Rig {
 		val backend =
 			FakeVideoBackend().apply {

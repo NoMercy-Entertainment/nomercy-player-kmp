@@ -28,6 +28,7 @@ public data class WatchProgress(
 	 * what tells the two shapes apart. Null on the older shape, where [date]
 	 * carries the same fact as a string.
 	 */
+	@get:Deprecated("Use timestampMs", ReplaceWith("timestampMs"))
 	val timestamp: Long? = null,
 	/** 0 to 100. Zero is unwatched and a hundred is finished. */
 	val percentage: Double = 0.0,
@@ -40,14 +41,23 @@ public data class WatchProgress(
 	 * also what makes running it twice a no-op.
 	 */
 	val date: String? = null,
-)
+) {
+	public val timestampMs: Long? = timestamp
+
+	public constructor(
+		timestampMs: Long,
+		percentage: Double = 0.0,
+		time: Double? = null,
+		date: String? = null,
+	) : this(timestamp = timestampMs, percentage = percentage, time = time, date = date)
+}
 
 // Which of the two shapes this is.
 //
 // Both halves of the question, matching the web's `isLegacyProgress`: no epoch
 // AND a date string. Testing only for the missing epoch would call a progress
 // that carries neither "old" and then try to parse a date that is not there.
-public fun WatchProgress.isLegacy(): Boolean = timestamp == null && date != null
+public fun WatchProgress.isLegacy(): Boolean = timestampMs == null && date != null
 
 // The older shape rewritten as the canonical one.
 //

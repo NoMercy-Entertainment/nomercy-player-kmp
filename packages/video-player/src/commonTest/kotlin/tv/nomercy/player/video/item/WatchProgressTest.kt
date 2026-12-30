@@ -23,6 +23,16 @@ import kotlin.test.assertTrue
 // stopped continuing.
 class WatchProgressTest {
 	@Test
+	fun theEpochUsesMillisecondsAndTheResumePointUsesSeconds() {
+		val saved = WatchProgress(timestamp = 1_755_015_432_100L, time = 15.75)
+		val current = WatchProgress(timestampMs = 1_755_015_432_100L, time = 15.75)
+
+		assertEquals(saved, current)
+		assertEquals(saved.timestamp, current.timestampMs)
+		assertEquals(15.75, normalizeWatchProgress(current, 30.0)?.time)
+	}
+
+	@Test
 	fun theOlderShapeIsTheOneWithADateAndNoEpoch() {
 		assertTrue(WatchProgress(date = "2026-07-30T09:00:00Z", time = 60.0).isLegacy())
 	}

@@ -9,12 +9,25 @@
 package tv.nomercy.player.core.media
 
 import tv.nomercy.player.core.cues.Cue
+import tv.nomercy.player.core.events.CueEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CueTrackerTest {
+	@Test
+	fun crossingIncludesTheOriginatingTrackerAndTheSameWindowInSeconds() {
+		val line = cue(1.25, 2.5, "words")
+		val tracker = CueTracker(listOf(line), CueTrackerOptions(trackerId = "captions"))
+		val event = CueEvent(tracker.eventFor(line), line.id, line.payload)
+		assertEquals("captions", event.trackerId)
+		assertEquals(tracker.trackerId, event.trackerId)
+		assertEquals(line.payload, event.cue.payload)
+		assertEquals(event.startTime, event.cue.start)
+		assertEquals(event.endTime, event.cue.end)
+	}
+
 	@Test
 	fun tolerancePreparesOnlyTheNextCueAndHistoryKeepsTheNewestEntries() {
 		val first = cue(1.0, 2.0, "verse")

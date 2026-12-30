@@ -13,7 +13,10 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
-import tv.nomercy.player.core.events.EventKey
+import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PluginDisposedPayload
+import tv.nomercy.player.core.events.PluginFailedPayload
+import tv.nomercy.player.core.events.PluginInstalledPayload
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.ports.Translator
 
@@ -154,14 +157,12 @@ public class PluginRegistry(
 			plugin.use()
 		} catch (cause: Throwable) {
 			rollBack(registration)
+			host.emit(CoreEvents.PluginFailed, PluginFailedPayload(id, cause))
 			throw cause
 		} finally {
 			installing -= id
 		}
-		host.emit(
-			EventKey<Map<String, Any?>>("plugin:installed"),
-			mapOf("id" to id, "version" to manifest.version),
-		)
+		host.emit(CoreEvents.PluginInstalled, PluginInstalledPayload(id, manifest.version))
 		return this
 	}
 
@@ -189,7 +190,7 @@ public class PluginRegistry(
 
 		teardown(found)
 		store.remove(id)
-		host.emit(EventKey<Map<String, Any?>>("plugin:disposed"), mapOf("id" to id))
+		host.emit(CoreEvents.PluginDisposed, PluginDisposedPayload(id))
 	}
 
 	// Reverse registration order, because a dependency is always registered

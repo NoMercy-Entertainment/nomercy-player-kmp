@@ -17,8 +17,16 @@ package tv.nomercy.player.core.dsp
 // off.
 public data class EqPreset(
 	val name: String,
+	@get:Deprecated("Use values", ReplaceWith("values"))
 	val bands: List<EqBand>,
-)
+) {
+	public val values: List<EqBand> = bands
+
+	public constructor(
+		name: String,
+		values: Collection<EqBand>,
+	) : this(name = name, bands = values.toList())
+}
 
 public object EqPresets {
 	public val CUSTOM: EqPreset =

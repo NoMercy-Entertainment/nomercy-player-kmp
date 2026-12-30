@@ -214,6 +214,7 @@ class ChapterSurfaceTest {
 			reportDuration(backend, FILM_SECONDS)
 
 			assertEquals(emptyList(), announced)
+			assertEquals(FILM_SECONDS, subject.chapters().last().end)
 		}
 
 	@Test

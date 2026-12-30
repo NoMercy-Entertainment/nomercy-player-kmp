@@ -709,7 +709,7 @@ private suspend fun PlayerContext.acceptedLoad(
 
 	isLoadRefused = true
 	val reason = decision.reason ?: PreventReason.ListenerPrevented
-	emit(CoreEvents.LoadPrevented, LoadPreventedPayload(reason = reason))
+	emit(CoreEvents.LoadPrevented, LoadPreventedPayload(reason, decision.cause))
 	return null
 }
 

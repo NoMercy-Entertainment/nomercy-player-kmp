@@ -115,7 +115,7 @@ public fun TouchZonesOverlay(
 @Composable
 private fun rememberTouchTiming(options: TouchZonesOptions): ViewConfiguration {
 	val device = LocalViewConfiguration.current
-	return remember(device, options.doubleTapThreshold) {
+	return remember(device, options.doubleTapThresholdMs) {
 		object : ViewConfiguration by device {
 			override val doubleTapTimeoutMillis = options.doubleTapTimeout(device.doubleTapTimeoutMillis)
 		}
@@ -260,10 +260,15 @@ public data class TouchZonesOptions(
 	 * overlay is only mounted where there is no keyboard, so on by default.
 	 */
 	val volumeZones: Boolean = true,
+	@get:Deprecated("Use doubleTapThresholdMs", ReplaceWith("doubleTapThresholdMs"))
 	val doubleTapThreshold: Long? = null,
-)
+) {
+	public val doubleTapThresholdMs: Long? = doubleTapThreshold
 
-internal fun TouchZonesOptions.doubleTapTimeout(deviceMs: Long): Long = doubleTapThreshold ?: deviceMs
+	public constructor(doubleTapThresholdMs: Long) : this(doubleTapThreshold = doubleTapThresholdMs)
+}
+
+internal fun TouchZonesOptions.doubleTapTimeout(deviceMs: Long): Long = doubleTapThresholdMs ?: deviceMs
 
 internal const val TOUCH_ZONES_TAG = "nm-touch-zones"
 internal const val INDICATOR_BACK = "nm-seek-indicator-back"

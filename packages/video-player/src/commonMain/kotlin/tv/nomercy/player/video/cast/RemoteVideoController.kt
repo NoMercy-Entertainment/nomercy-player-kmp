@@ -17,6 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.plugins.cast.CastErrorCodes
 import tv.nomercy.player.core.plugins.cast.CastException
+import tv.nomercy.player.core.plugins.cast.CastFailureListeners
+import tv.nomercy.player.core.plugins.cast.EVENT_UNREADABLE
+import tv.nomercy.player.core.plugins.cast.RemotePlaybackState
+import tv.nomercy.player.core.plugins.cast.RemotePlayerState
+import tv.nomercy.player.core.plugins.cast.RemoteQualityLevel
 import kotlin.time.Duration.Companion.seconds
 
 // Whether this phone is talking to a television, and how far it has got.
@@ -39,7 +44,7 @@ public enum class RemoteStatus {
 // volume out of one. Both conversions live here so neither side has to know the
 // other exists.
 public open class RemoteVideoController(
-	private val client: TvControlClient,
+	private val client: VideoTvControlClient,
 	private val scope: CoroutineScope,
 ) {
 	private val currentState = MutableStateFlow<RemotePlayerState?>(null)
@@ -239,7 +244,7 @@ public open class RemoteVideoController(
 // out of a hundred and the set out of one, and a chrome should be able to hand
 // over the number its slider already has.
 public open class RemotePresentation(
-	private val client: TvPresentation,
+	private val client: VideoTvPresentation,
 ) {
 	public open suspend fun setVolumePercent(percent: Int) {
 		client.setVolume(level = percent.coerceIn(0, FULL_PERCENT) / FULL_PERCENT.toDouble())

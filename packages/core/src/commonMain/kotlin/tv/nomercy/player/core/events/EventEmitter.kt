@@ -32,6 +32,7 @@ public class EventEmitter<E> {
 	// Carries the calls. The list above only remembers who registered what, so
 	// off() and a repeat on() work the same on any bus.
 	private var bus: PlayerEventBus = MapEventBus()
+	private var closed = false
 
 	// The events being dispatched right now, outermost first, because a
 	// listener that emits is inside two of them.
@@ -80,7 +81,10 @@ public class EventEmitter<E> {
 	// stopImmediatePropagation can cut the loop, and they never pass through
 	// emit(). Anything observing the cancellable seam must subscribe by name.
 	public fun onAll(fn: (name: String, data: Any?) -> Unit): Subscription {
-		synchronized(listenersLock) { firehose.add(fn) }
+		synchronized(listenersLock) {
+			if (closed) return Subscription {}
+			firehose.add(fn)
+		}
 		return idempotent { synchronized(listenersLock) { firehose.remove(fn) } }
 	}
 
@@ -148,9 +152,9 @@ public class EventEmitter<E> {
 	): BeforeDispatchResult<T> {
 		runListeners(name, event)
 
-		val gateFailure: String? = awaitDelayGates(event.consumeDelays(), timeoutMs)
+		val gateFailure = awaitDelayGates(event.consumeDelays(), timeoutMs)
 		if (gateFailure != null) {
-			return BeforeDispatchResult(prevented = true, data = event.data, reason = gateFailure)
+			return BeforeDispatchResult(event.data, gateFailure)
 		}
 		if (event.isDefaultPrevented()) {
 			return BeforeDispatchResult(prevented = true, data = event.data, reason = PreventReason.ListenerPrevented)
@@ -259,25 +263,24 @@ public class EventEmitter<E> {
 		invoke: (Any?) -> Unit,
 		once: Boolean,
 	): Subscription {
-		synchronized(listenersLock) {
-			val list = listeners.getOrPut(name) { mutableListOf() }
-			if (list.none { it.userFn === userFn }) {
-				val call: (Any?) -> Unit =
-					if (once) {
-						{ data ->
-							removeByReference(name, userFn)
-							invoke(data)
-						}
-					} else {
-						invoke
-					}
-				// Guarded here, so one listener that throws cannot stop the rest on any bus.
-				val guarded: (Any?) -> Unit = { data -> guard(name) { call(data) } }
-				list.add(Listener(userFn, guarded))
-				bus.on(name, guarded)
+		val handle = idempotent { removeByReference(name, userFn) }
+		val guarded: (Any?) -> Unit = { data ->
+			guard(name) {
+				if (once) handle.dispose()
+				invoke(data)
 			}
 		}
-		return idempotent { removeByReference(name, userFn) }
+		val first =
+			synchronized(listenersLock) {
+				if (closed) return Subscription {}
+				val list = listeners.getOrPut(name) { mutableListOf() }
+				if (list.any { it.userFn === userFn }) return handle
+				list.add(Listener(userFn, guarded))
+				bus.on(name, guarded)
+				list.size == 1
+			}
+		if (first) announceListeners(name, 1.0)
+		return handle
 	}
 
 	private fun removeByReference(
@@ -288,7 +291,29 @@ public class EventEmitter<E> {
 			val list = listeners[name] ?: return
 			list.filter { it.userFn === userFn }.forEach { bus.off(name, it.invoke) }
 			list.removeAll { it.userFn === userFn }
-			if (list.isEmpty()) listeners.remove(name)
+			if (list.isNotEmpty()) return
+			listeners.remove(name)
+		}
+		announceListeners(name, 0.0)
+	}
+
+	private fun announceListeners(
+		name: String,
+		count: Double,
+	) {
+		val key = CoreEvents.ListenersChanged
+		if (name == key.name || name == "all") return
+		if (hasListeners(key.name)) emit(key, ListenersChangedPayload(name, count))
+	}
+
+	internal fun close() {
+		synchronized(listenersLock) {
+			closed = true
+			for ((name, registered) in listeners) {
+				for (listener in registered) bus.off(name, listener.invoke)
+			}
+			listeners.clear()
+			firehose.clear()
 		}
 	}
 
