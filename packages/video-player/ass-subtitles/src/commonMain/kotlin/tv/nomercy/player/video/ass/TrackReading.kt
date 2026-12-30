@@ -16,7 +16,6 @@ import tv.nomercy.libass.FontSources
 import tv.nomercy.libass.LibassEngine
 import tv.nomercy.libass.RendererError
 import tv.nomercy.libass.TrackEvent
-import tv.nomercy.libass.TrackInput
 import tv.nomercy.libass.TrackSource
 import tv.nomercy.player.core.ports.FetchResponse
 
@@ -40,6 +39,11 @@ internal interface ReadingPorts {
 	val scope: CoroutineScope
 
 	suspend fun fetch(url: String): FetchResponse
+
+	suspend fun loadTrack(
+		selection: Selection,
+		source: TrackSource,
+	)
 
 	/** False once another track was selected or the plugin is gone. */
 	fun selected(selection: Selection): Boolean
@@ -96,7 +100,7 @@ internal class TrackReading(
 	}
 
 	private suspend fun loadWhole(selection: Selection): Boolean {
-		engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
+		ports.loadTrack(selection, TrackSource.Url(selection.url))
 		return true
 	}
 
@@ -151,7 +155,7 @@ internal class TrackReading(
 
 		override suspend fun open(header: String) {
 			changes.during {
-				engine.loadTrack(TrackInput(selection.url, TrackSource.Header(header), selection.fonts))
+				ports.loadTrack(selection, TrackSource.Header(header))
 			}
 		}
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.nomercy.libass.AssRenderer
@@ -24,6 +25,8 @@ import tv.nomercy.libass.FontSources
 import tv.nomercy.libass.LibassEngine
 import tv.nomercy.libass.LibassEngineOptions
 import tv.nomercy.libass.RendererError
+import tv.nomercy.libass.TrackInput
+import tv.nomercy.libass.TrackSource
 import tv.nomercy.libass.fonts.TwoTierFontCache
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
@@ -32,6 +35,7 @@ import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.FetchResponse
 import tv.nomercy.player.core.ports.PlatformContext
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.UrlCategory
 import tv.nomercy.player.video.item.VideoPlaylistItem
 
 /** The UI uses the same native renderer for its existing frame clock. */
@@ -73,12 +77,18 @@ public class AssSubtitlesPlugin internal constructor(
 	@kotlin.concurrent.Volatile
 	private var disposed = false
 	private var unsubscribe: (() -> Unit)? = null
+
+	@kotlin.concurrent.Volatile
+	private var fontRequests = FontRequests()
+
 	private val engine =
 		LibassEngine(renderer, cache, options) { url, kind ->
+			val fonts = checkNotNull(currentCoroutineContext()[TrackFonts])
 			if (kind == AssetKind.Subtitle) {
-				whole.read(url) { options -> fetch(url, options) }
+				whole.read(url) { options -> fetch(url, options) }.also { fonts.script(it) }
 			} else {
-				fontBytes(fetch(url).requireOk(), kind)
+				val address = resolveUrl(fonts.request(url), UrlCategory.FONT)
+				fonts.receive(url, fontBytes(fetch(address.href).requireOk(), kind))
 			}
 		}
 
@@ -118,6 +128,18 @@ public class AssSubtitlesPlugin internal constructor(
 				override val scope: CoroutineScope get() = worker
 
 				override suspend fun fetch(url: String): FetchResponse = this@AssSubtitlesPlugin.fetch(url)
+
+				override suspend fun loadTrack(
+					selection: Selection,
+					source: TrackSource,
+				) {
+					val fonts = TrackFonts(fontRequests, selection.fonts)
+					withContext(fonts) { engine.loadTrack(TrackInput(selection.url, source, fonts.sources)) }
+					if (!selected(selection)) return
+					val details = fonts.shortfall(engine.loadedFonts)
+					val failure = Failure.FONT_MISSING
+					if (details.isNotEmpty()) report(failure.code, failure.suggestion, context = details)
+				}
 
 				override fun selected(selection: Selection): Boolean = current == selection && !disposed
 
@@ -166,7 +188,10 @@ public class AssSubtitlesPlugin internal constructor(
 		}
 		on(CoreEvents.Time) { payload -> reading.moved(payload.time, seek = false) }
 		on(CoreEvents.Seek) { payload -> reading.moved(payload.time, seek = true) }
-		on(CoreEvents.Item) { reading.newItem() }
+		on(CoreEvents.Item) {
+			fontRequests = FontRequests()
+			reading.newItem()
+		}
 		selectedSubtitle()?.let(::select)
 	}
 
