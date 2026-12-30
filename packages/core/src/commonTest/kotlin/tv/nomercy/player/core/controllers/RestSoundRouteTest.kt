@@ -117,6 +117,7 @@ class RestSoundRouteTest {
 	fun theAppSeesSurroundSupportOnlyWhileHdmiIsConnected() =
 		runTest {
 			val player = playing(receiver = false)
+
 			suspend fun answer() = player.judge(surround).getValue(Part.SOUND_OUTPUT).reason
 			assertEquals(ReasonCode.OUTPUT_PASSTHROUGH_UNSUPPORTED, answer())
 			changeOutput(receiver = true)

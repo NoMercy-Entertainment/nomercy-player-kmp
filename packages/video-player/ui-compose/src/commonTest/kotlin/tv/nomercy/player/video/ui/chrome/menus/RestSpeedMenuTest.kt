@@ -30,14 +30,13 @@ class RestSpeedMenuTest {
 	private fun checkSelection(
 		rate: Float,
 		label: String,
-	) =
-		runComposeUiTest {
-			val strings = MenuStrings()
-			val commands = RecordingMenuCommands()
-			setContent {
-				SettingsMenu(ChromeState(rate = rate), commands, MenuState.Speed, onMenuChange = {}, strings = strings)
-			}
-			onNodeWithContentDescription(strings.normalSpeed).assertIsNotSelected()
-			onNodeWithContentDescription(label).assertIsDisplayed().assertIsSelected()
+	) = runComposeUiTest {
+		val strings = MenuStrings()
+		val commands = RecordingMenuCommands()
+		setContent {
+			SettingsMenu(ChromeState(rate = rate), commands, MenuState.Speed, onMenuChange = {}, strings = strings)
 		}
+		onNodeWithContentDescription(strings.normalSpeed).assertIsNotSelected()
+		onNodeWithContentDescription(label).assertIsDisplayed().assertIsSelected()
+	}
 }
