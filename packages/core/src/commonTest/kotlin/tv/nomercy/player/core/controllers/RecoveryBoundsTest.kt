@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -24,23 +25,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Every way of loading again has an end. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecoveryBoundsTest {
 	private val backend = FakeMediaBackend()
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
-	private lateinit var player: ComposedPlayer
 
-	private suspend fun TestScope.playing() {
+	private suspend fun TestScope.playing(): ComposedPlayer {
 		val time = this
 		val clock =
 			object : Clock {
 				override fun now(): Long = time.testScheduler.currentTime
 			}
-		player = ComposedPlayer(backend = backend, scope = backgroundScope, clock = clock)
+		val player = ComposedPlayer(backend = backend, scope = backgroundScope, clock = clock)
 		player.on(CoreEvents.Error) { errors += it }
 		player.queue(listOf(TestItem("a"), TestItem("b")))
 		player.setup()
 		player.play()
 		runCurrent()
+		return player
 	}
 
 	private fun TestScope.fail(
@@ -78,21 +80,27 @@ class RecoveryBoundsTest {
 			assertEquals(loads + 5 to 1, backend.loadedUrls.size to errors.size)
 		}
 
+	// line/stuck-limit
 	@Test
-	fun aDecoderThatFailsFarFurtherOnGetsItsOwnReload() =
+	fun onlyRealProgressRestoresTheReloadBudgetAtAFrozenFrame() =
 		runTest {
 			playing()
 			val loads: Int = backend.loadedUrls.size
-			fail(decodeFailure(), atSeconds = 2.9)
+			repeat(5) { fail(decodeFailure(), atSeconds = 2.9) }
+			assertEquals(loads + 5, backend.loadedUrls.size)
+			backend.currentTimeValue = 600.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			runCurrent()
 			fail(decodeFailure(), atSeconds = 600.0)
 
-			assertEquals(loads + 2 to 0, backend.loadedUrls.size to errors.size)
+			assertEquals(loads + 6 to 0, backend.loadedUrls.size to errors.size)
+			assertEquals(600_000L, backend.loadedOptions.last().startPositionMs)
 		}
 
 	@Test
 	fun aLoadOfTheViewerStartsAfresh() =
 		runTest {
-			playing()
+			val player = playing()
 			repeat(5) { fail(decodeFailure(), atSeconds = 2.9) }
 			player.next()
 			player.previous()
