@@ -29,6 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 import tv.nomercy.player.core.device.Part
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +41,7 @@ private const val EMPTY_PLAYLIST: String = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TA
 private const val ROUNDS = 1_000
 private const val STEP_MILLIS = 250L
 private const val PAUSE_MILLIS = 10L
+private const val ANSWER_MILLIS = 100L
 
 private fun box(
 	type: String,
@@ -137,7 +139,8 @@ class ExoSilentSignsTest {
 
 	@Test
 	fun aMissingPlainFileIsAskedForOnlyOnce() {
-		serve { MockResponse().setResponseCode(404) }
+		// Late enough for the engine to stand in its own timeline first, as on a real line.
+		serve { MockResponse().setResponseCode(404).setHeadersDelay(ANSWER_MILLIS, TimeUnit.MILLISECONDS) }
 		load(server.url("/clip.mp4").toString())
 		assertTrue(idleUntil { failures.isNotEmpty() })
 		assertEquals(1, server.requestCount)

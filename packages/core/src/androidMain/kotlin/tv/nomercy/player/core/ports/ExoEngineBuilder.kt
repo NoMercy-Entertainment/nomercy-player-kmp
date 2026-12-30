@@ -191,7 +191,13 @@ private class GrowingPlaylist(
 		timeline: Timeline,
 		reason: Int,
 	) {
-		pieces.isGrowing = player.isCurrentMediaItemDynamic
+		if (timeline.isEmpty) {
+			pieces.isGrowing = false
+			return
+		}
+		// Until a source is open, Media3 stands in a window that calls itself dynamic.
+		val window = timeline.getWindow(player.currentMediaItemIndex, Timeline.Window())
+		pieces.isGrowing = window.isDynamic && !window.isPlaceholder
 	}
 }
 
