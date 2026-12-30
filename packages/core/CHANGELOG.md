@@ -122,6 +122,7 @@
 - `play()` retries a failed open or resumes a failed title where it stopped.
 - Android keeps playing when two `play()` calls come at the same moment.
 - A failure is reported once and reaches the Android lock screen.
+- The lock screen starts over with a title that repeats.
 - Live streams can recover from a decode error without ending playback.
 - A decoder error during an outage no longer cuts the connection retry short.
 - Rapid skips start from the last requested position.

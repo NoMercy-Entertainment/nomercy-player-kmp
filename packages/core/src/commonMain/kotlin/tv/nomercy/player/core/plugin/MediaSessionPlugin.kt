@@ -454,8 +454,10 @@ public open class MediaSessionPlugin(
 	private fun noteTick(tickMs: Long) {
 		val previous: Long? = lastTickMs
 		lastTickMs = tickMs
-		val isMoving: Boolean = previous != null && tickMs > previous
-		if (isAwaitingData && isMoving) dataArrived()
+		if (previous == null) return
+		if (isAwaitingData && tickMs > previous) dataArrived()
+		// The system counts on by itself, so it has to hear that a title started over.
+		if (tickMs < previous && !isPassivelyMirroring()) push(lastState)
 	}
 
 	// A wait for data holds the system clock; Playing says data came and it counts again.
