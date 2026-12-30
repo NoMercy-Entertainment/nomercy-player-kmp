@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
@@ -89,9 +90,9 @@ private class RequestRig(
 
 	val player = ComposedPlayer(backend = backend, platform = platform, scope = scope.backgroundScope, fetcher = fetcher)
 
-	suspend fun prepare() {
+	suspend fun prepare(lead: Double = LEAD) {
 		player.queue(listOf(TestItem("first", url = "/first.mp3"), nextSong))
-		player.setup(PlayerConfig(baseUrl = SERVER, auth = access, preloadLeadSeconds = LEAD))
+		player.setup(PlayerConfig(baseUrl = SERVER, auth = access, preloadLeadSeconds = lead))
 		player.setPreloadStrategy(
 			object : PreloadStrategy by player.preloadStrategy() {
 				override fun assetsToPreload(item: PlaylistItem): List<PreloadAsset> =
@@ -107,10 +108,70 @@ private class RequestRig(
 	}
 }
 
+private suspend fun TestScope.preloading(fetcher: Fetcher): RequestRig = RequestRig(this, fetcher).also { it.prepare() }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class MediaRequestsTest {
-	private suspend fun TestScope.preloading(fetcher: Fetcher): RequestRig =
-		RequestRig(this, fetcher).also { it.prepare() }
+	// start/preload-option
+	@Test
+	fun theAppCanFetchOnlyMetadataForTheFirstSongUntilPlay() =
+		runTest {
+			val requests = mutableListOf<String>()
+			val rig =
+				preloading { url, options ->
+					requests += "${options.method} $url"
+					FetchResponse(status = 200)
+				}
+			val first = rig.player.queue().first()
+			rig.player.preloadNow(first)
+			runCurrent()
+			assertEquals(listOf("HEAD $SERVER${first.url}"), requests)
+			assertEquals(emptyList(), rig.backend.loadedUrls)
+			rig.player.play()
+			assertEquals(listOf("$SERVER${first.url}"), rig.backend.loadedUrls)
+		}
+
+	// start/no-preload
+	@Test
+	fun disablingPreloadKeepsTheNextSongOffTheNetworkUntilSelected() =
+		runTest {
+			val requests = mutableListOf<String>()
+			val rig =
+				RequestRig(this) { url, _ ->
+					requests += url
+					FetchResponse(status = 200)
+				}
+			rig.prepare(lead = 0.0)
+			rig.player.play()
+			rig.tick(99.9)
+			runCurrent()
+			assertEquals(emptyList(), requests)
+			assertEquals(listOf("$SERVER/first.mp3"), rig.backend.loadedUrls)
+			rig.player.next()
+			assertEquals("$SERVER$NEXT_PATH", rig.backend.loadedUrls.last())
+		}
+
+	// queue/preload-events
+	@Test
+	fun theAppGetsCompletionOnlyAfterTheNextSongsMetadataArrives() =
+		runTest {
+			val response = CompletableDeferred<FetchResponse>()
+			val events = mutableListOf<String>()
+			val rig =
+				preloading { url, options ->
+					events += "${options.method} $url"
+					response.await()
+				}
+			rig.player.on(CoreEvents.PreloadComplete) { events += it.item.id }
+			rig.player.play()
+			rig.tick(98.0)
+			runCurrent()
+			val request = "HEAD $SERVER$NEXT_PATH"
+			assertEquals(listOf(request), events)
+			response.complete(FetchResponse(status = 200))
+			runCurrent()
+			assertEquals(listOf(request, nextSong.id), events)
+		}
 
 	// system-setup/url-warning-reaches-logger
 	@Test
