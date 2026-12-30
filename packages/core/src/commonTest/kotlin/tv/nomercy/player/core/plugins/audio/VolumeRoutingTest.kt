@@ -92,7 +92,10 @@ class VolumeRoutingTest {
 			assertEquals(0.0, graph.preGains.last())
 		}
 
-	private fun TestScope.reload(level: Int, muted: Boolean): List<String> {
+	private fun TestScope.reload(
+		level: Int,
+		muted: Boolean,
+	): List<String> {
 		val storage = FakeStorage()
 		val first = FakePlayer(scope = backgroundScope, rootStorage = storage)
 		first.plugins.register(VolumeMemoryPlugin(RecordingVolume()))

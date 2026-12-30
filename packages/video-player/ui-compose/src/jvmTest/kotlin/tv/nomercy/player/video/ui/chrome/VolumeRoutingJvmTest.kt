@@ -28,11 +28,12 @@ class VolumeRoutingJvmTest {
 	fun tappingTheTopOfTheVolumeSliderSendsOneHundredPercent() =
 		runComposeUiTest {
 			val levels = mutableListOf<Int>()
-			val commands = object : RecordingMenuCommands() {
-				override fun setVolume(percent: Int) {
-					levels += percent
+			val commands =
+				object : RecordingMenuCommands() {
+					override fun setVolume(percent: Int) {
+						levels += percent
+					}
 				}
-			}
 			val state = ChromeState(timeSeconds = 0.0, durationSeconds = 0.0)
 			val strings = TvChromeStrings()
 			val spec = volumeSpecFor(state, strings, VolumeSliderMode.Vertical, 480)

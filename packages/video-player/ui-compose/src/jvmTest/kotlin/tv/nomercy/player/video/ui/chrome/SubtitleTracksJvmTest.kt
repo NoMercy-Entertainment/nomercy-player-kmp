@@ -121,6 +121,7 @@ internal class SubtitleTracksJvmTest : ChromeControlsScene() {
 				}
 			}
 			val layer = onNodeWithTag(ASS_SUBTITLE_TAG)
+
 			fun painted(x: Int) = layer.captureToImage().toPixelMap()[x, 45].alpha > 0f
 			waitUntil(timeoutMillis = TIMEOUT_MS) { painted(50) }
 			assertFalse(painted(160))

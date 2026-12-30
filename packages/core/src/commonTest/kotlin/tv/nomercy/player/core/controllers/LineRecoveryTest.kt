@@ -134,8 +134,22 @@ class LineRecoveryTest {
 
 			assertEquals(ReasonCode.SERVER_ERROR, errors.single().reason)
 			assertEquals(Part.LINE.id, errors.single().context["part"])
-			assertEquals("video/avc", errors.single().facts?.source?.mimeType)
-			assertEquals(503, errors.single().facts?.platform?.httpStatus)
+			assertEquals(
+				"video/avc",
+				errors
+					.single()
+					.facts
+					?.source
+					?.mimeType,
+			)
+			assertEquals(
+				503,
+				errors
+					.single()
+					.facts
+					?.platform
+					?.httpStatus,
+			)
 		}
 
 	// system-setup/diagnostics-lines-complete

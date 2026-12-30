@@ -68,7 +68,11 @@ internal class DesktopCaptions(
 	}
 
 	fun hasInk(at: Long = INSIDE_CUE_MILLIS): Boolean =
-		renderer.render(at)?.images.orEmpty().any { image -> image.pixels.any { it.toInt() != 0 } }
+		renderer
+			.render(at)
+			?.images
+			.orEmpty()
+			.any { image -> image.pixels.any { it.toInt() != 0 } }
 
 	private object Episode : VideoPlaylistItem {
 		override val id = "episode"

@@ -30,11 +30,12 @@ class VolumeRoutingTest {
 		val backend = TwoTrackBackend()
 		val player = NMMusicPlayer(backend, backend, backgroundScope)
 		val scope = backgroundScope + UnconfinedTestDispatcher(testScheduler)
-		val plugin = object : MusicConnectPlugin(player, channel, scope) {
-			override fun nowMs(): Long = 10_000
+		val plugin =
+			object : MusicConnectPlugin(player, channel, scope) {
+				override fun nowMs(): Long = 10_000
 
-			override fun serverNowMs(): Long = nowMs()
-		}
+				override fun serverNowMs(): Long = nowMs()
+			}
 		player.setup()
 		player.addPlugin(plugin)
 		testScheduler.runCurrent()
@@ -68,13 +69,14 @@ class VolumeRoutingTest {
 	fun idleMirrorsKeepTheirOwnLevelAndNeverEchoVolume() =
 		runTest {
 			val player = connectedPlayer()
-			val frame = MusicPlayerState(
-				deviceId = "other",
-				seq = 1,
-				item = Track("paused"),
-				volumePercentage = 81,
-				deviceVolumes = mapOf(here to 23, "other" to 81),
-			)
+			val frame =
+				MusicPlayerState(
+					deviceId = "other",
+					seq = 1,
+					item = Track("paused"),
+					volumePercentage = 81,
+					deviceVolumes = mapOf(here to 23, "other" to 81),
+				)
 			receive(frame)
 			assertEquals(23, player.volume())
 			repeat(4) { index ->

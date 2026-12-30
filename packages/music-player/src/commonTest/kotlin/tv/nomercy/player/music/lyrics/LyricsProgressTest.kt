@@ -55,7 +55,13 @@ class LyricsProgressTest {
 			testPlugin(lyrics, FakePlayer(scope = this)) { player, _ ->
 				player.emit(CoreEvents.Item, song("first"))
 				runCurrent()
-				assertEquals("Night", lyrics.all().single().payload.text)
+				assertEquals(
+					"Night",
+					lyrics
+						.all()
+						.single()
+						.payload.text,
+				)
 				player.emit(CoreEvents.Item, song("second"))
 				runCurrent()
 				assertEquals(listOf("https://example.com/first.lrc", "https://example.com/second.lrc"), source.requests)

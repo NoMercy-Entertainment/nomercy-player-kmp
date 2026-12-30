@@ -110,7 +110,10 @@ internal class SubtitleTracksTest : VideoPreferencesScene() {
 			assertEquals(full, player.subtitle())
 			player.subtitle(signs)
 			runCurrent()
-			val sent = room.cast.controls.filterIsInstance<GoogleCastControl.ActiveTracks>().last()
+			val sent =
+				room.cast.controls
+					.filterIsInstance<GoogleCastControl.ActiveTracks>()
+					.last()
 			assertEquals(listOf(73L), sent.trackIds)
 			receiver.onSettings(CastReceiverSettings(tracks = tracks, activeTrackIds = listOf(73L)))
 			runCurrent()

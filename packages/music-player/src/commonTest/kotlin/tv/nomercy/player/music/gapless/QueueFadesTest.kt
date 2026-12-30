@@ -38,7 +38,10 @@ import kotlin.test.assertTrue
 class QueueFadesTest {
 	private val fade = AutoAdvanceOptions(crossfade = true, crossfadeDuration = 3.0)
 
-	private suspend fun TestScope.connect(rig: GaplessRig<SlotEngine>, channel: FakeMusicConnectChannel) {
+	private suspend fun TestScope.connect(
+		rig: GaplessRig<SlotEngine>,
+		channel: FakeMusicConnectChannel,
+	) {
 		val scope = backgroundScope + UnconfinedTestDispatcher(testScheduler)
 		rig.player.addPlugin(MusicConnectPlugin(rig.player, channel, scope))
 		rig.settle()
@@ -52,14 +55,15 @@ class QueueFadesTest {
 			val channel = FakeMusicConnectChannel()
 			connect(rig, channel)
 			rig.register(fade)
-			val playing = MusicPlayerState(
-				deviceId = channel.deviceId,
-				seq = 1,
-				item = TestItem("a"),
-				playlist = listOf(TestItem("b"), TestItem("c")),
-				isPlaying = true,
-				durationMs = 200_000,
-			)
+			val playing =
+				MusicPlayerState(
+					deviceId = channel.deviceId,
+					seq = 1,
+					item = TestItem("a"),
+					playlist = listOf(TestItem("b"), TestItem("c")),
+					isPlaying = true,
+					durationMs = 200_000,
+				)
 			channel.broadcast(playing)
 			rig.settle()
 			rig.tickToRemaining(2.5)
@@ -167,7 +171,10 @@ class QueueFadesTest {
 			assertEquals(listOf("secondary:b"), rig.engine.secondaries())
 		}
 
-	private class Song(override val id: String, override val name: String) : MusicPlaylistItem {
+	private class Song(
+		override val id: String,
+		override val name: String,
+	) : MusicPlaylistItem {
 		override val url = "https://example.com/$id"
 		override val title = name
 		override val image = "https://example.com/$id.jpg"

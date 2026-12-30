@@ -143,8 +143,7 @@ class MediaRequestsTest {
 			}
 		val session =
 			object : MediaSessionPlugin(RecordingTransport(), openTransport = { transport }) {
-				override fun nowPlayingFor(item: PlaylistItem): NowPlaying =
-					super.nowPlayingFor(item).copy(artworkUrl = url)
+				override fun nowPlayingFor(item: PlaylistItem): NowPlaying = super.nowPlayingFor(item).copy(artworkUrl = url)
 			}
 		queue(listOf(nextSong))
 		addPlugin(session)
@@ -177,7 +176,13 @@ class MediaRequestsTest {
 			player.addPlugin(sender, options)
 			val metadata = CastMediaMetadata(extras = mapOf("images" to listOf(mapOf("url" to COVER))))
 			sender.cast(CastMediaInfo(NEXT_PATH, "audio/mpeg", metadata), 0.0)
-			assertEquals(listOf(mapOf("url" to "$IMAGES$COVER")), receiver.loaded?.metadata?.extras?.get("images"))
+			assertEquals(
+				listOf(mapOf("url" to "$IMAGES$COVER")),
+				receiver.loaded
+					?.metadata
+					?.extras
+					?.get("images"),
+			)
 		}
 
 	// picture/preload-failure-not-done
@@ -230,9 +235,10 @@ class MediaRequestsTest {
 	@Test
 	fun aLongRunOfSlashesDoesNotDelayTheNextTrack() {
 		val base = SERVER + "/".repeat(60_000 - SERVER.length - 1) + "a"
-		val elapsed = measureTime {
-			assertEquals("$base$NEXT_PATH", UrlResolution.resolve(NEXT_PATH, base).href)
-		}
+		val elapsed =
+			measureTime {
+				assertEquals("$base$NEXT_PATH", UrlResolution.resolve(NEXT_PATH, base).href)
+			}
 		assertTrue(elapsed < 100.milliseconds, "Joining the track took $elapsed")
 	}
 

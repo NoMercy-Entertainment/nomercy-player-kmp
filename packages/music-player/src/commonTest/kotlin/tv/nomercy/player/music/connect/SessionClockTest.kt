@@ -83,7 +83,11 @@ class SessionClockTest {
 			rig.receive(sessionFrame(81, THERE).copy(item = null))
 			assertNull(rig.plugin.mirror.value.item)
 			rig.receive(sessionFrame(1, THERE, position = 3_000).copy(item = otherSong))
-			assertEquals(otherSong.id, rig.plugin.mirror.value.item?.id)
+			assertEquals(
+				otherSong.id,
+				rig.plugin.mirror.value.item
+					?.id,
+			)
 			assertEquals(3_000L, rig.plugin.mirror.value.positionMs)
 		}
 

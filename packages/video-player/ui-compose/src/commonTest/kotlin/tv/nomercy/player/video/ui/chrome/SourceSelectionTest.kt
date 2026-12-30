@@ -29,6 +29,7 @@ class SourceSelectionTest {
 			val backend = RecordingVideoBackend()
 			val player = NMVideoPlayer(backend, backend, scope = backgroundScope)
 			player.setup()
+
 			fun menu() = chromeStateOf(player, player.stateFlow.value, null)
 
 			assertTrue(menu().qualityAuto)
