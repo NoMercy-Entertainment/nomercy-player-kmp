@@ -197,6 +197,17 @@ public fun SkipButton(
 	onSkip: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
+	val tag = if (kind == SkipKind.Intro) SKIP_INTRO_TAG else SKIP_OUTRO_TAG
+	SkipPill(label, onSkip, tag, modifier.padding(SKIP_INSET))
+}
+
+@Composable
+internal fun SkipPill(
+	label: String,
+	onSkip: () -> Unit,
+	tag: String,
+	modifier: Modifier,
+) {
 	val interaction: MutableInteractionSource = remember { MutableInteractionSource() }
 	val focused: Boolean by interaction.collectIsFocusedAsState()
 	val hovered: Boolean by interaction.collectIsHoveredAsState()
@@ -205,11 +216,6 @@ public fun SkipButton(
 		contentAlignment = Alignment.Center,
 		modifier =
 			modifier
-				.padding(SKIP_INSET)
-				// Clipped to the pill and no default indication, for the same reason
-				// the play control is: a bare `clickable` takes Compose's ripple,
-				// which is a rounded rectangle of its own radius drawn over whatever
-				// shape the button actually is.
 				.clip(CircleShape)
 				.background(
 					when {
@@ -219,7 +225,7 @@ public fun SkipButton(
 					},
 				).clickable(interactionSource = interaction, indication = null, onClick = onSkip)
 				.padding(horizontal = SKIP_PADDING_H, vertical = SKIP_PADDING_V)
-				.testTag(if (kind == SkipKind.Intro) SKIP_INTRO_TAG else SKIP_OUTRO_TAG),
+				.testTag(tag),
 	) {
 		BasicText(text = label, style = if (focused) SKIP_LABEL_ON_FILL else SKIP_LABEL)
 	}

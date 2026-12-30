@@ -136,6 +136,7 @@ public fun MusicIconButton(
 		modifier =
 			modifier
 				.size(BUTTON_SIZE)
+				.musicRemote(round = true)
 				.clickable(interactionSource = interaction, indication = null, onClick = onClick)
 				.semantics { contentDescription = description },
 	) {

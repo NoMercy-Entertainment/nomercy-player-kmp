@@ -256,6 +256,7 @@ internal class ChromeMessageChannel(
 			},
 			player.on(CoreEvents.Item) { feedback(strings.loading, replaceFailure = true) },
 			player.on(CoreEvents.Playing) { clearFeedback() },
+			player.on(CoreEvents.FirstFrame) { clearFeedback() },
 			player.on(CoreEvents.Time) { clearFeedback() },
 			// And a pause takes down whatever is already up.
 			player.on(CoreEvents.Pause) { clearFeedback() },

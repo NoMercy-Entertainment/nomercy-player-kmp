@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -41,6 +44,7 @@ import androidx.compose.ui.input.key.type
 import tv.nomercy.player.core.events.SubtitleStyle
 import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.tv.TvChromeController
+import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.ui.chrome.AutoSkipPreference
 import tv.nomercy.player.video.ui.chrome.ChromeCommands
@@ -65,19 +69,21 @@ internal fun SettingsPanel(
 	val path = remember(scene.controller) { SettingsPath(scene.controller) }
 	val model = SettingsModel(scene, strings, state, commands, path)
 	val page = model.page(options, LocalTvAutoSkip.current)
+	var inside by remember { mutableStateOf(false) }
 	val theme = tvTheme
 	val gradient = theme.panelGradient
 	Box(
 		modifier.fillMaxSize().background(gradient).onPreviewKeyEvent(path::onKey),
 		Alignment.CenterStart,
 	) {
-		Column(Modifier.fillMaxHeight().width(theme.sidebar).padding(theme.medium)) {
+		val panel = Modifier.onFocusChanged { inside = it.hasFocus }.focusGroup()
+		Column(panel.fillMaxHeight().width(theme.sidebar).padding(theme.medium)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				TvIconButton(FluentIcons.Back, scene.strings.back, path::back)
 				BasicText(page.title, style = theme.subtitle)
 			}
 			key(path.pane, path.property) {
-				SettingsRows(page, Modifier.padding(theme.small))
+				SettingsRows(page, inside, Modifier.padding(theme.small))
 			}
 		}
 	}
@@ -86,26 +92,28 @@ internal fun SettingsPanel(
 @Composable
 private fun SettingsRows(
 	page: SettingsPage,
+	inside: Boolean,
 	modifier: Modifier,
 ) {
 	val focus = remember { FocusRequester() }
-	val index = page.selected.coerceAtLeast(0)
-	val list = rememberLazyListState(initialFirstVisibleItemIndex = index)
-	LaunchedEffect(page.rows.isEmpty()) {
-		if (page.rows.isNotEmpty()) {
+	val controller = LocalTvScene.current?.controller
+	val index = page.focusIndex
+	val list = rememberLazyListState(initialFirstVisibleItemIndex = index.coerceAtLeast(0))
+	var entered by remember { mutableStateOf(false) }
+	LaunchedEffect(inside, index) {
+		val needsFocus = !inside || !entered
+		val available = index >= 0 && controller?.ui?.value?.dialog == TvDialog.Settings
+		if (available && needsFocus) {
+			list.scrollToItem(index)
 			withFrameNanos {}
-			focus.requestFocus()
+			entered = focus.requestFocus()
 		}
 	}
 	LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(tvTheme.gap)) {
 		itemsIndexed(page.rows) { position, row ->
-			TvMenuItem(
-				row.label,
-				row.activate,
-				detail = row.value,
-				isCurrent = position == page.selected,
-				focusRequester = if (position == index) focus else null,
-			)
+			val target = if (position == index) Modifier.focusRequester(focus) else Modifier
+			val label = TvRowLabel(row.label, row.value, position == page.selected, row)
+			TvChoice(label, row.activate, target)
 		}
 	}
 }
@@ -138,7 +146,9 @@ private class SettingsPage(
 	val title: String,
 	val rows: List<TvSetting>,
 	val selected: Int = -1,
-)
+) {
+	val focusIndex = selected.takeIf { rows.getOrNull(it)?.enabled == true } ?: rows.indexOfFirst { it.enabled }
+}
 
 private class SettingsModel(
 	private val scene: TvScene,
@@ -170,18 +180,17 @@ private class SettingsModel(
 	): SettingsPage {
 		val rows =
 			buildList {
-				if (options.available(TvPart.LANGUAGES, scene.content) && audio.isNotEmpty()) {
-					add(TvSetting(scene.strings.language, current(audio)) { path.pane = Pane.Audio })
+				if (TvPart.LANGUAGES in options.order) {
+					add(TvSetting(scene.strings.language, current(audio), audio.size > 1) { path.pane = Pane.Audio })
 				}
-				if (TvPart.SUBTITLES in options.order && subtitles.isNotEmpty()) {
-					add(TvSetting(scene.strings.subtitles, current(subtitles)) { path.pane = Pane.Subtitle })
+				if (TvPart.SUBTITLES in options.order) {
+					val enabled = subtitles.isNotEmpty()
+					add(TvSetting(scene.strings.subtitles, current(subtitles), enabled) { path.pane = Pane.Subtitle })
 				}
 				if (commands != null) {
 					add(TvSetting(strings.subtitleSettings, null) { path.pane = Pane.Style })
-					if (state.qualityLevels.size > 1) {
-						val label = state.activeQuality?.let(::qualityLabel) ?: strings.automatic
-						add(TvSetting(strings.quality, label) { path.pane = Pane.Quality })
-					}
+					val label = state.activeQuality?.let(::qualityLabel) ?: strings.automatic
+					add(TvSetting(strings.quality, label, state.qualityLevels.size > 1) { path.pane = Pane.Quality })
 					val aspect = aspectLabel(state.aspectRatio, strings)
 					add(TvSetting(strings.aspectRatio, aspect) { path.pane = Pane.Aspect })
 				}

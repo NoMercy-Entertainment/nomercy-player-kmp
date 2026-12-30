@@ -11,14 +11,20 @@ package tv.nomercy.player.music.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.player.RepeatState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,6 +93,29 @@ abstract class FullPlayerGate {
 		setContent { FullPlayer(state, commands, strings = strings) }
 		waitForIdle()
 	}
+
+	@Test
+	fun arrowsTraverseTheScrubberTransportAndQueue() =
+		runComposeUiTest {
+			renderFull(queued().copy(timeSeconds = SKIP_SECONDS))
+			val close = onNodeWithTag(COLLAPSE_TAG)
+			close.requestFocus()
+			close.performKeyInput { pressKey(Key.DirectionDown) }
+			val bar = onNodeWithTag(SCRUBBER_TAG).assertIsFocused()
+			bar.performKeyInput { pressKey(Key.DirectionRight) }
+			bar.performKeyInput { pressKey(Key.DirectionLeft) }
+			assertEquals(listOf(SKIP_SECONDS * 2, 0.0), commands.seeks)
+			bar.performKeyInput { pressKey(Key.DirectionDown) }
+			val controls = listOf(SHUFFLE_TAG, FULL_PREVIOUS_TAG, FULL_PLAY_PAUSE_TAG, FULL_NEXT_TAG, REPEAT_TAG)
+			for (tag in controls.dropLast(1)) {
+				onNodeWithTag(tag).assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+			}
+			onNodeWithTag(REPEAT_TAG).assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+			val first = onNodeWithTag(queueRowTag(0)).assertIsFocused()
+			first.performKeyInput { pressKey(Key.DirectionDown) }
+			onNodeWithTag(queueRowTag(1)).assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+			first.assertIsFocused()
+		}
 
 	// seek/release-once
 	@Test

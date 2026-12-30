@@ -11,15 +11,24 @@ package tv.nomercy.player.music.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.music.NMMusicPlayer
@@ -47,18 +56,34 @@ public fun NMMusicPlayerView(
 	val state: MusicChromeState = rememberMusicChromeState(player, trackOf)
 	val commands: MusicCommands = remember(player, scope) { musicCommandsOf(player, scope) }
 
-	var expanded: Boolean by remember { mutableStateOf(false) }
-
-	Box(modifier = modifier.fillMaxWidth()) {
-		// One at a time rather than a crossfade between two live copies. Both
-		// mounted at once is two queue lists reading the same state and two sets
-		// of controls a test can find, and a press landing on the invisible one.
+	var expanded by remember { mutableStateOf(false) }
+	var opened by remember { mutableStateOf(false) }
+	val remote = modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+		val back = event.key == Key.Back || event.key == Key.Escape
+		val collapse = expanded && back
+		if (collapse && event.type == KeyEventType.KeyDown) expanded = false
+		collapse
+	}
+	Box(modifier = remote) {
 		AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
-			MiniPlayer(state, commands, strings = strings, onExpand = { expanded = true }, artwork = artwork)
+			val expand = {
+				opened = true
+				expanded = true
+			}
+			MiniPlayer(state, commands, musicEntry(opened && !expanded), strings, expand, artwork)
 		}
 
 		AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
-			FullPlayer(state, commands, strings = strings, onCollapse = { expanded = false }, artwork = artwork)
+			FullPlayer(state, commands, musicEntry(expanded), strings, { expanded = false }, artwork)
 		}
 	}
+}
+
+@Composable
+private fun musicEntry(enter: Boolean): Modifier {
+	val target = remember { FocusRequester() }
+	LaunchedEffect(enter) {
+		if (enter) target.requestFocus()
+	}
+	return Modifier.focusRequester(target).focusGroup()
 }

@@ -55,7 +55,8 @@ public fun TvPreScreen(
 		horizontalArrangement = Arrangement.spacedBy(theme.edge),
 	) {
 		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(theme.medium)) {
-			BasicText(showTitle(content.item, strings.loading), style = theme.show)
+			val title = showTitle(content.item, "")
+			if (title.isNotBlank()) BasicText(title, style = theme.show)
 			if (content.episodes.size > 1) {
 				BasicText("${content.episodes.size} ${strings.episodes}", style = theme.subtitle)
 			}

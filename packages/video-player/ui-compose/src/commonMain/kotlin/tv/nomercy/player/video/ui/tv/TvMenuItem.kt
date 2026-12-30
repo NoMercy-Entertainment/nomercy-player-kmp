@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +65,7 @@ internal class TvRowLabel(
 	val label: String,
 	val detail: String? = null,
 	val isCurrent: Boolean = false,
+	val setting: TvSetting? = null,
 )
 
 @Composable
@@ -75,28 +78,25 @@ internal fun TvChoice(
 	val theme = tvTheme
 	var focused by remember { mutableStateOf(false) }
 	val handle = menuKeys(focused, onSelect)
-	val shape = RoundedCornerShape(theme.medium)
-	val border = if (focused) Modifier.border(theme.border, theme.outlineColor, shape) else Modifier
-	val fill =
-		when {
-			row.isCurrent -> theme.selection
-			focused -> theme.highlight
-			else -> theme.clear
+	val sidebar = row.setting != null
+	val interaction =
+		if (row.setting?.enabled == false) {
+			Modifier.alpha(theme.disabledAlpha).semantics { disabled() }
+		} else {
+			Modifier.onPreviewKeyEvent(handle).clickable(onClick = onSelect)
 		}
 	Row(
 		modifier =
 			modifier
 				.fillMaxWidth()
-				.then(border)
-				.background(fill, shape)
+				.choiceBackground(row, focused)
 				.onFocusChanged { focused = it.isFocused }
-				.onPreviewKeyEvent(handle)
 				.semantics {
 					contentDescription = row.label
 					selected = row.isCurrent
-				}.clickable(onClick = onSelect)
+				}.then(interaction)
 				.heightIn(min = theme.row)
-				.padding(horizontal = theme.medium, vertical = theme.small),
+				.padding(horizontal = theme.medium, vertical = if (sidebar) theme.rowPadding else theme.small),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		leading?.invoke()
@@ -109,12 +109,32 @@ internal fun TvChoice(
 }
 
 @Composable
+private fun Modifier.choiceBackground(
+	row: TvRowLabel,
+	focused: Boolean,
+): Modifier {
+	val theme = tvTheme
+	val sidebar = row.setting != null
+	val shape = RoundedCornerShape(if (sidebar) theme.small else theme.medium)
+	val width = if (sidebar) theme.outline else theme.border
+	val outline = if (focused) border(width, theme.outlineColor, shape) else this
+	val fill =
+		when {
+			row.isCurrent -> theme.selection
+			focused -> theme.highlight
+			else -> theme.clear
+		}
+	return outline.background(fill, shape)
+}
+
+@Composable
 private fun ChoiceLabel(
 	row: TvRowLabel,
 	modifier: Modifier,
 ) {
 	Column(modifier) {
-		BasicText(row.label, style = tvTheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		val style = if (row.setting == null) tvTheme.label else tvTheme.sidebarLabel
+		BasicText(row.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 		row.detail?.let { BasicText(it, style = tvTheme.subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 	}
 }

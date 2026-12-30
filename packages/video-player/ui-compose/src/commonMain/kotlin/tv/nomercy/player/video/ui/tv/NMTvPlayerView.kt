@@ -73,7 +73,8 @@ internal fun TvPlayerFrame(
 
 	var rootHasFocus: Boolean by remember { mutableStateOf(false) }
 
-	TvFocusWatchdog(root) { rootHasFocus }
+	val recovery = remember(root) { TvRecovery(root) }
+	TvFocusWatchdog(recovery) { rootHasFocus }
 
 	Box(
 		modifier =
@@ -91,7 +92,7 @@ internal fun TvPlayerFrame(
 				}.focusable(),
 	) {
 		TvPicture(scene, ui, surface) {
-			TvChromeLayers(ui, scene)
+			CompositionLocalProvider(LocalTvRecovery provides recovery) { TvChromeLayers(ui, scene) }
 			over()
 		}
 	}
@@ -134,7 +135,7 @@ private fun TvChromeLayers(
 	scene: TvScene,
 ) {
 	val screens = LocalTvScreens.current
-	val feedback = screens.feedback ?: playerFeedback(scene)
+	val feedback = screens.feedback?.waitFeedback(ui, scene.strings) ?: playerFeedback(scene, ui)
 	val commands = tvCommands(scene)
 	LaunchedEffect(ui, screens, scene.content) {
 		if (ui.preScreenVisible && TvPart.START !in screens.order) scene.controller.dismissPreScreen()
@@ -148,6 +149,7 @@ private fun TvChromeLayers(
 		LocalTvScene provides scene,
 		LocalTvFeedback provides feedback,
 		LocalTvCommands provides commands,
+		LocalTvSkip provides rememberTvSkip(scene, feedback, ui),
 	) {
 		for (name in screens.order) {
 			key(name) {
@@ -218,8 +220,10 @@ private fun TvLayer(
 		TvPart.BOTTOM_BAR -> BottomLayer(scene, ui.seekMode, safe)
 		TvPart.CHAPTER_PROGRESS -> DetachedProgress(scene.transport, safe)
 		TvPart.SEEK_STRIP -> SeekLayer(scene, safe)
-		TvPart.CENTER_OVERLAY ->
+		TvPart.CENTER_OVERLAY -> {
 			Box(modifier.fillMaxSize(), Alignment.Center) { PluginOverlayContributions(scene.player) }
+			TvSkipLayer(safe)
+		}
 		TvPart.START ->
 			TvPreScreen(
 				scene.content,

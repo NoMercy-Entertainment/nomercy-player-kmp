@@ -36,6 +36,19 @@ final class TvDialogContentTests: XCTestCase {
         )
     }
 
+    func testFocusSkipsDisabledEntriesAndRecoversInsideTheDialog() {
+        let unavailable = TvDialogRow(id: "off", title: "Unavailable", isCurrent: true, enabled: false)
+        let rows = [unavailable] + episodes
+        let page = TvDialogContent(heading: "Episodes", rows: rows)
+        XCTAssertEqual(page.focusTarget(nil), "e2")
+        XCTAssertEqual(page.focusTarget("e1"), "e1")
+        XCTAssertEqual(page.focusTarget("off"), "e2")
+        let disabled = TvDialogContent(heading: "Episodes", rows: [unavailable])
+        XCTAssertNil(disabled.focusTarget(nil))
+        let first = TvDialogContent(heading: "Episodes", rows: [unavailable, episodes[0]])
+        XCTAssertEqual(first.focusTarget(nil), "e1")
+    }
+
     func testTheAudioDialogHasOneRowPerAudioTrack() {
         let result = content(.audio)
 

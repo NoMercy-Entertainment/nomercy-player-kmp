@@ -169,3 +169,11 @@ public final class tv/nomercy/player/music/ui/QueueListKt {
 	public static final fun QueueList (Ltv/nomercy/player/music/ui/MusicChromeState;Ltv/nomercy/player/music/ui/MusicCommands;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class tv/nomercy/player/music/ui/VisualizerCycleKeysKt {
+	public static final fun visualizerCycleKeys (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
+}
+
+public final class tv/nomercy/player/music/ui/VisualizerWindowKeysKt {
+	public static final fun VisualizerWindowKeys (Ljava/awt/Container;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+

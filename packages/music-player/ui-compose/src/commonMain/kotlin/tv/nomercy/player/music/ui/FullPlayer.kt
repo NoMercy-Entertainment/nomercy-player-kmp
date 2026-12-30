@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -65,9 +69,11 @@ public fun FullPlayer(
 
 		TrackHeading(state, strings)
 
-		MusicScrubber(state, commands, Modifier.padding(vertical = BLOCK_GAP))
+		val first = remember { FocusRequester() }
+		val scrubber = Modifier.padding(vertical = BLOCK_GAP).focusProperties { down = first }
+		MusicScrubber(state, commands, scrubber)
 
-		FullTransport(state, commands, strings)
+		FullTransport(state, commands, strings, first)
 
 		// Underneath rather than behind a separate screen. What is coming is the
 		// other half of what a listener opened this for, and a queue one more
@@ -110,6 +116,7 @@ private fun FullTransport(
 	state: MusicChromeState,
 	commands: MusicCommands,
 	strings: MusicStrings,
+	first: FocusRequester,
 ) {
 	Row(
 		modifier = Modifier.fillMaxWidth(),
@@ -120,7 +127,7 @@ private fun FullTransport(
 			icon = MusicIcons.Shuffle,
 			description = if (state.shuffled) strings.shuffleOff else strings.shuffleOn,
 			onClick = { commands.setShuffled(!state.shuffled) },
-			modifier = Modifier.testTag(SHUFFLE_TAG),
+			modifier = Modifier.testTag(SHUFFLE_TAG).focusRequester(first),
 		)
 
 		MusicIconButton(

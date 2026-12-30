@@ -133,6 +133,7 @@ public struct TvDialogHost: View {
     private let onSelect: (TvDialogRow) -> Void
 
     @Namespace private var focusScope
+    @FocusState private var focusedID: String?
 
     public init(content: TvDialogContent, onSelect: @escaping (TvDialogRow) -> Void) {
         self.content = content
@@ -149,7 +150,8 @@ public struct TvDialogHost: View {
                 VStack(spacing: 16) {
                     ForEach(content.rows) { row in
                         Button { onSelect(row) } label: { rowLabel(row) }
-                            .prefersDefaultFocus(row.isCurrent, in: focusScope)
+                            .disabled(!row.enabled)
+                            .focused($focusedID, equals: row.id)
                     }
                 }
                 .padding(.horizontal, 120)
@@ -160,6 +162,11 @@ public struct TvDialogHost: View {
         .background(Color.black.opacity(0.85))
         .focusScope(focusScope)
         .focusSection()
+        .onAppear { focusedID = content.focusTarget(nil) }
+        .onChange(of: content) { page in focusedID = page.focusTarget(focusedID) }
+        .onChange(of: focusedID) { selection in
+            if selection == nil { focusedID = content.focusTarget(nil) }
+        }
     }
 
     private func rowLabel(_ row: TvDialogRow) -> some View {

@@ -65,8 +65,15 @@ public class TvSearch(
 public class TvSetting(
 	public val label: String,
 	public val value: String?,
+	public val enabled: Boolean,
 	public val activate: () -> Unit,
-)
+) {
+	public constructor(
+		label: String,
+		value: String?,
+		activate: () -> Unit,
+	) : this(label, value, true, activate)
+}
 
 public class TvScreens(
 	order: List<String> = TvPart.defaults,

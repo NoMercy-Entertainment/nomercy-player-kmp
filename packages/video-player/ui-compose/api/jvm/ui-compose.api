@@ -1503,7 +1503,9 @@ public final class tv/nomercy/player/video/ui/tv/TvSeekContainerKt {
 public final class tv/nomercy/player/video/ui/tv/TvSetting {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
 	public final fun getActivate ()Lkotlin/jvm/functions/Function0;
+	public final fun getEnabled ()Z
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getValue ()Ljava/lang/String;
 }

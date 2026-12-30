@@ -25,12 +25,18 @@ public struct TvDialogRow: Identifiable, Equatable, Sendable {
     public let title: String
     public let detail: String?
     public let isCurrent: Bool
+    public let enabled: Bool
 
     public init(id: String, title: String, detail: String? = nil, isCurrent: Bool = false) {
+        self.init(id: id, title: title, detail: detail, isCurrent: isCurrent, enabled: true)
+    }
+
+    public init(id: String, title: String, detail: String? = nil, isCurrent: Bool = false, enabled: Bool) {
         self.id = id
         self.title = title
         self.detail = detail
         self.isCurrent = isCurrent
+        self.enabled = enabled
     }
 }
 
@@ -38,6 +44,12 @@ public struct TvDialogRow: Identifiable, Equatable, Sendable {
 public struct TvDialogContent: Equatable, Sendable {
     public let heading: String
     public let rows: [TvDialogRow]
+
+    func focusTarget(_ previous: String?) -> String? {
+        let available = rows.filter(\.enabled)
+        if let previous, available.contains(where: { $0.id == previous }) { return previous }
+        return available.first(where: \.isCurrent)?.id ?? available.first?.id
+    }
 
     public static func make(
         kind: TvDialogKind,

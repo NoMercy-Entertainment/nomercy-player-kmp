@@ -60,6 +60,7 @@ private fun QueueRow(
 		modifier =
 			Modifier
 				.fillMaxWidth()
+				.musicRemote()
 				.clickable(onClick = onSelect)
 				.padding(ROW_PADDING)
 				.testTag(queueRowTag(index)),

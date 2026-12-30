@@ -84,6 +84,10 @@ public final class tv/nomercy/player/ui/FluentIcons {
 	public final fun hoverFor (Landroidx/compose/ui/graphics/vector/ImageVector;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
+public final class tv/nomercy/player/ui/ScreensaverKeyGateKt {
+	public static final fun screensaverKeyGate (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+}
+
 public final class tv/nomercy/player/ui/devtools/PlayerInspectorOverlayKt {
 	public static final fun PlayerInspectorOverlay (Ltv/nomercy/player/core/devtools/PlayerInspector;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }

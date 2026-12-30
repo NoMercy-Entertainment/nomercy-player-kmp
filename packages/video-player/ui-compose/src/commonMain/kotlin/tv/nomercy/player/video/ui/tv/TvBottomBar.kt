@@ -60,7 +60,10 @@ public fun TvBottomBar(
 			icon = if (state.isPlaying) TvGlyph.Pause.image() else TvGlyph.Play.image(),
 			description = if (state.isPlaying) strings.pause else strings.play,
 			onClick = callbacks::togglePlay,
-			modifier = Modifier.size(theme.play).then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+			modifier =
+				bottomSkipLink()
+					.size(theme.play)
+					.then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
 		)
 		if (standalone) TvIconButton(FluentIcons.Next, strings.next, callbacks::next)
 		Spacer(Modifier.width(theme.medium))
@@ -127,13 +130,6 @@ public fun tvChromeStrings(
 		offValue = ChromeTranslations.get(locale, "plugin.desktop-ui.menu.off"),
 	).withSkipLabels(locale)
 }
-
-// The app supplies these prompts outside the web desktop translation table.
-private fun TvChromeStrings.withSkipLabels(locale: String): TvChromeStrings =
-	when (locale.substringBefore('-').lowercase()) {
-		"nl" -> copy(skipIntro = "Intro overslaan", skipOutro = "Aftiteling overslaan")
-		else -> this
-	}
 
 public data class TvChromeStrings(
 	val play: String = "Play",

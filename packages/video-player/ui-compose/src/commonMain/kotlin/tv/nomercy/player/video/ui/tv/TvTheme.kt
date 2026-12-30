@@ -39,6 +39,9 @@ public class TvTheme(
 	internal val gap = 4.dp * scale
 	internal val small = 8.dp * scale
 	internal val medium = 12.dp * scale
+	internal val rowPadding = 10.dp * scale
+	internal val disabledAlpha = 0.35f
+	internal val sidebarLabel = text(14).copy(lineHeight = (26 * scale).sp)
 	internal val inset = 16.dp * scale
 	internal val icon = 24.dp * scale
 	internal val panel = 28.dp * scale
@@ -47,6 +50,7 @@ public class TvTheme(
 	internal val row = 44.dp * scale
 	internal val button = 48.dp * scale
 	internal val transport = 52.dp * scale
+	internal val skipBottom = 88.dp * scale
 	internal val volumeInset = 64.dp * scale
 	internal val seekInset = 132.dp * scale
 	internal val volume = 140.dp * scale
