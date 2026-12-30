@@ -12315,6 +12315,7 @@ final class tv.nomercy.player.core.ports/AVPlayerVideoBackend : tv.nomercy.playe
     final fun release() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.release|release(){}[0]
     final fun seekableRanges(): kotlin.collections/List<tv.nomercy.player.core.ports/TimeRange> // tv.nomercy.player.core.ports/AVPlayerVideoBackend.seekableRanges|seekableRanges(){}[0]
     final fun setLiveSync(tv.nomercy.player.core.ports/LiveSyncOptions) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.setLiveSync|setLiveSync(tv.nomercy.player.core.ports.LiveSyncOptions){}[0]
+    final fun startBitrateLimit(kotlin/Int) // tv.nomercy.player.core.ports/AVPlayerVideoBackend.startBitrateLimit|startBitrateLimit(kotlin.Int){}[0]
     final fun state(): tv.nomercy.player.core.ports/BackendState // tv.nomercy.player.core.ports/AVPlayerVideoBackend.state|state(){}[0]
     final fun stop() // tv.nomercy.player.core.ports/AVPlayerVideoBackend.stop|stop(){}[0]
     final fun subtitleTrack(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.core.ports/AVPlayerVideoBackend.subtitleTrack|subtitleTrack(){}[0]
