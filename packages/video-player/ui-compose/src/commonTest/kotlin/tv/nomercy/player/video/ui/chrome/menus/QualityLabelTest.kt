@@ -12,6 +12,7 @@ import tv.nomercy.player.core.ports.DynamicRange
 import tv.nomercy.player.core.ports.QualityLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // What a quality row says, against the browser showing the same ladder.
 //
@@ -22,6 +23,13 @@ import kotlin.test.assertEquals
 // not a number a viewer has ever seen - and it is the same stream the browser
 // names 1280x536.
 class QualityLabelTest {
+	// quality/label-fallback
+	@Test
+	fun aRungWithoutDimensionsNamesItsBitrate() {
+		val row = qualityLabel(level(null, 0).copy(bitrate = 2_500_000))
+		assertTrue(Regex("""(?i)\b(2[.,]5\s*Mbps|2500\s*kbps|2500000\s*bps)\b""").containsMatchIn(row), row)
+	}
+
 	private fun level(
 		width: Int?,
 		height: Int,
