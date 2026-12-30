@@ -12,9 +12,12 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
+import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.SubtitleTrack
 import tv.nomercy.player.testing.FakeVideoBackend
+import tv.nomercy.player.video.subtitles.CaptionPlayback
+import tv.nomercy.player.video.subtitles.SubtitleOverlayPlugin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -50,6 +53,7 @@ class EngineSubtitleCuesTest {
 			assertEquals("nl", seen.single().language)
 		}
 
+	// subtitles/empty-report
 	@Test
 	fun anEmptyReportClearsThePicture() =
 		runTest {
@@ -63,26 +67,61 @@ class EngineSubtitleCuesTest {
 			val seen: MutableList<SubtitleCueChange> = mutableListOf()
 			player.on(CoreEvents.SubtitleCue) { seen += it }
 
+			val overlay = SubtitleOverlayPlugin()
+			player.addPlugin(overlay)
+			backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, SubtitleCueChange(listOf(row(LINE, 10.0))))
+			assertEquals(listOf(LINE), overlay.boxes.value.map { it.text })
+			seen.clear()
 			backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, SubtitleCueChange())
 
 			assertTrue(seen.single().cues.isEmpty())
+			assertTrue(overlay.boxes.value.isEmpty())
 		}
 
+	// subtitles/no-duplicates, subtitles/repeated-cue
 	@Test
-	fun somethingThatIsNotACueChangeIsNotForwarded() =
+	fun repeatingAnEmbeddedCueReportLeavesOneVisibleLine() =
+		runTest {
+			val playback = CaptionPlayback(this)
+			playback.start()
+			val report = SubtitleCueChange(listOf(row(LINE, 10.0)))
+			repeat(2) {
+				playback.backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, report.copy())
+				assertEquals(listOf(LINE), playback.lines)
+			}
+		}
+
+	// subtitles/repeated-segment
+	@Test
+	fun replacingAnActiveLineUpdatesItsTextWithoutAChangeEvent() =
+		runTest {
+			val playback = CaptionPlayback(this)
+			playback.start()
+			for (line in listOf(LINE, "The tide turned.")) {
+				playback.overlay.show(listOf(row(line, 10.0)))
+				assertEquals(listOf(line), playback.lines)
+			}
+		}
+
+	// subtitles/bad-embedded
+	@Test
+	fun malformedEmbeddedDataIsIgnoredWhilePlaybackAdvances() =
 		runTest {
 			// A fabricated empty change would tell a renderer to clear the picture
 			// on an engine that never had anything to say.
-			val backend = FakeVideoBackend()
-			val player = NMVideoPlayer(backend, backend)
-			player.setup()
-
+			val playback = CaptionPlayback(this)
+			playback.start()
+			val player = playback.player
+			playback.at(1.0)
 			val seen: MutableList<SubtitleCueChange> = mutableListOf()
 			player.on(CoreEvents.SubtitleCue) { seen += it }
 
-			backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, "not a cue change")
+			playback.backend.fire(CanonicalBackendEvent.SUBTITLE_CUE, "not a cue change")
+			playback.at(2.0)
 
 			assertTrue(seen.isEmpty())
+			assertEquals(2.0, player.time())
+			assertEquals(PlayState.PLAYING, player.playState())
 		}
 
 	@Test
