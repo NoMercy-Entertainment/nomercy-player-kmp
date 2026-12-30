@@ -30,6 +30,7 @@ import tv.nomercy.player.core.events.SubtitleCue
 import tv.nomercy.player.core.events.SubtitleCueChange
 import tv.nomercy.player.core.media.CueCrossing
 import tv.nomercy.player.core.media.CueTracker
+import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.plugin.PluginHost
 import tv.nomercy.player.core.ports.CueParser
 import tv.nomercy.player.core.ports.FetchOptions
@@ -70,6 +71,10 @@ internal class SidecarSubtitleCues(
 	private var loading: Job? = null
 	private var ticking: Subscription? = null
 	private var tracker: CueTracker<TextPayload>? = null
+	private var previous: Double? = null
+	private var cachedUrl: String? = null
+	private var cachedCues = emptyList<Cue<TextPayload>>()
+	var holdAt: Double? = null
 	private var language: String? = null
 
 	// Bumped on every selection, so a fetch that lands after the viewer has
@@ -124,7 +129,22 @@ internal class SidecarSubtitleCues(
 	fun dispose() {
 		generation += 1
 		stop()
+		cachedUrl = null
+		cachedCues = emptyList()
 		active = null
+	}
+
+	init {
+		host.on(CoreEvents.Seek) { clearPicture() }
+		host.on(CoreEvents.Phase) { change ->
+			if (change.to == PlayerPhase.ENDED || change.to == PlayerPhase.STOPPED) clearPicture()
+		}
+	}
+
+	private fun clearPicture() {
+		previous = null
+		tracker?.reset()
+		announce(emptyList())
 	}
 
 	private fun stop() {
@@ -132,6 +152,7 @@ internal class SidecarSubtitleCues(
 		loading = null
 		ticking?.dispose()
 		ticking = null
+		previous = null
 		tracker = null
 	}
 
@@ -139,11 +160,11 @@ internal class SidecarSubtitleCues(
 		url: String,
 		epoch: Long,
 	) {
-		val raw = fetchText(url)
+		val raw = if (url == cachedUrl) null else fetchText(url)
 		// The viewer changed their mind while the file was in flight. Installing
 		// now would replace the track they actually chose.
 		if (epoch != generation) return
-		val parsed = raw?.let { parse(url, it) }
+		val parsed = if (url == cachedUrl) cachedCues else raw?.let { parse(url, it) }
 		if (parsed == null) loading = null
 		val cues = parsed.orEmpty()
 
@@ -156,6 +177,8 @@ internal class SidecarSubtitleCues(
 			return
 		}
 
+		cachedUrl = url
+		cachedCues = cues
 		val started = CueTracker(cues)
 		tracker = started
 		ticking = host.on(CoreEvents.Time) { update -> advance(started, update.time) }
@@ -169,6 +192,10 @@ internal class SidecarSubtitleCues(
 		seconds: Double,
 	) {
 		if (started !== tracker) return
+		if (seconds >= (holdAt ?: Double.POSITIVE_INFINITY)) return clearPicture()
+		val from = previous
+		previous = seconds
+		if (from != null) announceSkipped(started, from, seconds)
 
 		val crossing: CueCrossing<TextPayload> = started.advanceTo(seconds)
 		if (!crossing.changed) return
@@ -187,6 +214,25 @@ internal class SidecarSubtitleCues(
 		}
 
 		announce(started.active.map { cueOf(it.payload) })
+	}
+
+	private fun announceSkipped(
+		started: CueTracker<TextPayload>,
+		from: Double,
+		seconds: Double,
+	) {
+		if (channel != CoreEvents.SubtitleCue || seconds <= from) return
+		val cues = started.cues()
+		val first = cues.binarySearch { if (it.start <= from) -1 else 1 }.inv()
+		for (index in first until cues.size) {
+			val cue = cues[index]
+			if (cue.start >= seconds) break
+			if (cue.end > cue.start && cue.end <= seconds) {
+				val event = eventOf(cue)
+				host.emit(CoreEvents.CueEnter, event)
+				host.emit(CoreEvents.CueExit, event)
+			}
+		}
 	}
 
 	// Seconds on the wire, as the reference's payload carries them.

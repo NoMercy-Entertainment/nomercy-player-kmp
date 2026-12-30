@@ -22,7 +22,7 @@ class KnownRepeatCycleTest {
 			val rig = gaplessRig()
 			rig.player.repeatState(RepeatState.ONE)
 			val cycles = mutableListOf<String?>()
-			rig.player.on(CoreEvents.Item) { cycles += it.item?.id }
+			rig.player.on(CoreEvents.MediaReady) { cycles += rig.player.item()?.id }
 
 			rig.end()
 

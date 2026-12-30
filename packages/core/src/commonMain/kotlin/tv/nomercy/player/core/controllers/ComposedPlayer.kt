@@ -63,6 +63,7 @@ import tv.nomercy.player.core.events.FetchCompletePayload
 import tv.nomercy.player.core.events.FetchRetryPayload
 import tv.nomercy.player.core.events.FetchStartPayload
 import tv.nomercy.player.core.events.ItemFailed
+import tv.nomercy.player.core.events.LanguagePayload
 import tv.nomercy.player.core.events.LanguagePreventedPayload
 import tv.nomercy.player.core.events.PlaybackMetrics
 import tv.nomercy.player.core.events.PlayerErrorEvent
@@ -2251,7 +2252,10 @@ public open class ComposedPlayer(
 			return
 		}
 
-		lifecycle.loadLanguage { words.language(lang) }
+		val previous = language()
+		lifecycle.loadLanguage { words.language(outcome.data.lang) }
+		val selected = language()
+		if (selected != previous) context.emit(CoreEvents.Language, LanguagePayload(selected))
 	}
 
 	public open fun addTranslations(bundle: Translations) {

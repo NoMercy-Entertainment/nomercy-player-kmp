@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 
 // Watches the playhead for the end of one named region.
 //
@@ -20,6 +21,7 @@ import tv.nomercy.player.core.events.Subscription
 internal class SegmentWatch(
 	private val player: NMVideoPlayer,
 	private val scope: CoroutineScope,
+	private val channels: List<SidecarSubtitleCues>,
 ) {
 	private var generation: Long = 0L
 	private var watch: Subscription? = null
@@ -33,6 +35,7 @@ internal class SegmentWatch(
 		val opened: Long = generation
 		player.time(segment.startTime)
 		if (opened != generation) return
+		if (onEnd == SegmentEndBehaviour.Hold) channels.forEach { it.holdAt = segment.endTime }
 		var closing = false
 		watch =
 			player.on(CoreEvents.Time) { update ->
@@ -48,6 +51,7 @@ internal class SegmentWatch(
 	}
 
 	fun clear() {
+		channels.forEach { it.holdAt = null }
 		generation++
 		watch?.dispose()
 		watch = null

@@ -44,6 +44,7 @@ import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.Clock
 import tv.nomercy.player.core.ports.Damage
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.ports.ScreenChangeWait
 import tv.nomercy.player.core.ports.SkippedPiece
@@ -55,6 +56,7 @@ import tv.nomercy.player.core.ports.factsContext
 import tv.nomercy.player.core.ports.streamError
 
 private const val PERCENT = 100.0
+private const val END_GRACE_SECONDS = 5.0
 
 private const val UNKNOWN_ENGINE = "unknown"
 
@@ -185,12 +187,7 @@ public class BackendBridge(
 		}
 
 		listen(backend, CanonicalBackendEvent.ENDED) {
-			if (!finishAtGap(backend, ended = true)) {
-				if (ctx.playState == PlayState.PLAYING) ctx.playState = PlayState.PAUSED
-				ctx.bufferState = BufferState.IDLE
-				ctx.transitionPhase(PlayerPhase.ENDED)
-				ctx.emit(CoreEvents.Ended, Unit)
-			}
+			if (!finishAtGap(backend, ended = true)) ctx.finishPlayback(stallWatch)
 		}
 
 		attachPositionUpdates(backend)
@@ -341,38 +338,8 @@ public class BackendBridge(
 			// A delayed tick may belong to the previous title or an earlier seek.
 			val time = backend.currentTime()
 			val current = !ctx.mediaIsStale() && ctx.seekPosition.accepts(time)
-			if (current && !finishAtGap(backend)) publishPosition(backend, time)
+			if (current && !finishAtGap(backend)) ctx.publishPosition(backend, time, stallWatch)
 		}
-	}
-
-	private fun publishPosition(
-		backend: MediaBackend,
-		time: Double,
-	) {
-		val duration: Double = backend.publicDuration()
-		ctx.internalCurrentTime = time
-		if (duration.isALength()) ctx.internalDuration = duration
-
-		// A position that advances is the engine saying it is being fed, so
-		// it is also the end of a stall.
-		//
-		// Clearing one on `canplay` alone is a rule borrowed from a media
-		// element, which re-fires canplay after every stall. VlcjVideoBackend
-		// announces it once per item on purpose — twice would make anything
-		// counting loads count two — and libVLC re-announces `playing` only
-		// on a state change, so on the desktop neither event that could clear
-		// a stall ever arrives again. Measured against the real engine: a
-		// stall at the first HLS rendition switch left bufferState STALLED for
-		// the remaining eighty seconds of a film playing at full rate.
-		if (ctx.bufferState == BufferState.STALLED) ctx.bufferState = BufferState.IDLE
-
-		val percentage: Double = if (duration <= 0.0) 0.0 else time / duration * PERCENT
-
-		// Only time. progress is derived from it and throttled to
-		// progressIntervalMs by TimeController, the same as the reference —
-		// emitting it here put a save-the-watch-position handler on the
-		// engine's own tick rate, several writes a second per viewer.
-		ctx.emit(CoreEvents.Time, TimeUpdate(time = time, duration = duration, percentage = percentage))
 	}
 
 	// Every subscription is remembered so detaching a backend really detaches
@@ -691,6 +658,48 @@ public class BackendBridge(
  * the one part of that module the port did not carry over.
  */
 private fun Double.isALength(): Boolean = isFinite() && this > 0.0
+
+private fun PlayerContext.finishPlayback(
+	watch: StallWatch?,
+	overrunning: MediaBackend? = null,
+) {
+	if (phase == PlayerPhase.ENDED) return
+	watch?.fed()
+	if (playState == PlayState.PLAYING) playState = PlayState.PAUSED
+	bufferState = BufferState.IDLE
+	transitionPhase(PlayerPhase.ENDED)
+	overrunning?.pause()
+	emit(CoreEvents.Ended, Unit)
+}
+
+private fun PlayerContext.publishPosition(
+	engine: MediaBackend,
+	time: Double,
+	watch: StallWatch?,
+) {
+	val duration = engine.publicDuration()
+	if (engine.pastEnd(time, duration)) {
+		if (phase == PlayerPhase.ENDED) return
+		if (playState == PlayState.PLAYING) {
+			internalCurrentTime = duration
+			internalDuration = duration
+			return finishPlayback(watch, engine)
+		}
+	}
+	internalCurrentTime = time
+	if (duration.isALength()) internalDuration = duration
+	if (bufferState == BufferState.STALLED) bufferState = BufferState.IDLE
+	val percentage = if (duration <= 0.0) 0.0 else time / duration * PERCENT
+	emit(CoreEvents.Time, TimeUpdate(time = time, duration = duration, percentage = percentage))
+}
+
+private fun MediaBackend.pastEnd(
+	time: Double,
+	duration: Double,
+): Boolean {
+	if (this is LiveStreamBackend && isLive()) return false
+	return duration > 0.0 && time > duration + END_GRACE_SECONDS
+}
 
 private fun MediaBackend.publicDuration(): Double = duration().takeIf { it.isALength() } ?: 0.0
 

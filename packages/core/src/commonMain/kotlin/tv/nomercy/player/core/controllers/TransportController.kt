@@ -9,6 +9,9 @@
 package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
@@ -28,6 +31,7 @@ import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
 import tv.nomercy.player.core.player.RepeatState
+import tv.nomercy.player.core.ports.BackendState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
@@ -47,17 +51,31 @@ public class TransportController(
 	private val ctx: PlayerContext,
 	private val queue: QueueController,
 ) {
+	private var endedLoad: Int? = null
+
 	init {
 		ctx.resumePlayback = { play() }
+		ctx.on(CoreEvents.Phase) { change ->
+			endedLoad = if (change.to == PlayerPhase.ENDED) ctx.loadsRequested else null
+		}
 	}
 
-	public suspend fun play(opts: ActionOptions = ActionOptions()) {
+	private var confirmation: Job? = null
+
+	public suspend fun play(opts: ActionOptions = ActionOptions()): Unit = requestPlay(opts, automatic = false)
+
+	internal suspend fun playAutomatically(): Unit = requestPlay(ActionOptions(), automatic = true)
+
+	private suspend fun requestPlay(
+		opts: ActionOptions,
+		automatic: Boolean,
+	) {
 		ctx.assertReady()
 		ctx.reportLog.playRequested()
 		val asked: Int = ctx.halts
 		ctx.pendingPlay = asked
 		try {
-			playWhenReady(opts, asked)
+			playWhenReady(opts, asked, automatic)
 		} finally {
 			if (ctx.pendingPlay == asked) ctx.pendingPlay = null
 		}
@@ -66,15 +84,20 @@ public class TransportController(
 	private suspend fun playWhenReady(
 		opts: ActionOptions,
 		asked: Int,
+		automatic: Boolean,
 	) {
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
 		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
-		startPlayback(opts)
+		if (endedLoad != ctx.loadsRequested || seek(0.0, opts)) startPlayback(opts, automatic)
 	}
 
-	private suspend fun startPlayback(opts: ActionOptions) {
+	private suspend fun startPlayback(
+		opts: ActionOptions,
+		automatic: Boolean,
+	) {
+		confirmation?.cancel()
 		val priorPhase: PlayerPhase = ctx.phase
 		val load = ctx.loadsRequested
 		ctx.playPending = false
@@ -82,16 +105,53 @@ public class TransportController(
 		ctx.transitionPhase(PlayerPhase.STARTING)
 		if (!opts.silent) ctx.emit(CoreEvents.Play, PlaySource(opts.source))
 		try {
-			ctx.backend?.play()
+			if (!backendAccepted(automatic)) {
+				refuseStart(load, priorPhase, opts)
+			} else if (automatic && ctx.phase == PlayerPhase.STARTING) {
+				watchStart(load, opts)
+			}
 		} catch (cause: CancellationException) {
 			throw cause
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
-			if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
-			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(BACKEND_REFUSED, opts.source))
+			refuseStart(load, priorPhase, opts)
 			throw cause
 		}
+	}
+
+	private suspend fun backendAccepted(automatic: Boolean): Boolean =
+		try {
+			ctx.backend?.play()
+			true
+		} catch (canceled: CancellationException) {
+			throw canceled
+		} catch (refusal: IllegalStateException) {
+			if (!automatic) throw refusal
+			false
+		}
+
+	private fun watchStart(
+		load: Int,
+		opts: ActionOptions,
+	) {
+		val asked = ctx.halts
+		confirmation =
+			(queue.scope ?: ctx.ownedScope.value).launch {
+				delay(START_GRACE_MS)
+				val pending = ctx.loadsRequested == load && asked == ctx.halts
+				val paused = ctx.phase == PlayerPhase.STARTING && ctx.backend?.state() == BackendState.PAUSED
+				if (pending && paused) refuseStart(load, PlayerPhase.PAUSED, opts)
+			}
+	}
+
+	private fun refuseStart(
+		load: Int,
+		priorPhase: PlayerPhase,
+		opts: ActionOptions,
+	) {
+		if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
+		ctx.emit(CoreEvents.PlayPrevented, PreventedAction(BACKEND_REFUSED, opts.source))
 	}
 
 	private fun undoPlay(
@@ -420,6 +480,7 @@ public class TransportController(
 		// The web trio's wire value, matched exactly — a listener written
 		// against either trio reads the same string.
 		const val BACKEND_REFUSED: String = "backend-refused"
+		const val START_GRACE_MS: Long = 5_000
 		private const val NOTHING_LOADED: String = "nothing-loaded"
 	}
 }

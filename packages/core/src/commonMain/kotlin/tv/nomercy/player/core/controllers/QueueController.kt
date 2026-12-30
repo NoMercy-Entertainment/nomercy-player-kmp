@@ -180,7 +180,7 @@ public open class QueueController(
 		val asked: Int = ctx.halts
 		if (!ctx.loadSource(chosen, opts.copy(autoplay = false), playWhenReady = autoplay)) return
 		val isWanted: Boolean = startedIn == epoch && asked == ctx.halts
-		if (autoplay && isWanted) transport?.play()
+		if (autoplay && isWanted) transport?.playAutomatically()
 	}
 
 	public suspend fun playItem(id: String): Unit = item(id, autoplay = true)

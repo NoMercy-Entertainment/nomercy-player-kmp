@@ -145,6 +145,7 @@ public class LifecycleController(
 		cleanUp("engine") { ctx.backend?.release() }
 		ctx.transitionPhase(PlayerPhase.DISPOSED)
 		ctx.emit(CoreEvents.Dispose, Unit)
+		ctx.emitter.close()
 		if (ctx.ownedScope.isInitialized()) ctx.ownedScope.value.cancel()
 
 		// A caller still awaiting ready() would otherwise wait forever on a

@@ -64,10 +64,11 @@ class KnownMovieEndTest {
 
 	// queue/end-paused
 	@Test
-	fun theFinalPauseReturnsTheMovieToTheBeginning() =
+	fun theFinalPauseKeepsTheLastFrame() =
 		runTest {
 			val player = finishedMovie()
-			assertEquals(0.0, player.time())
+			assertEquals(120.0, player.time())
+			assertEquals(120.0, engine.currentTime())
 		}
 
 	// start/replay queue/replay
@@ -81,6 +82,15 @@ class KnownMovieEndTest {
 			testScheduler.runCurrent()
 			assertEquals(last.id to 0.0, starts.single())
 			assertEquals(PlayState.PLAYING, player.playState())
+		}
+
+	@Test
+	fun openingAnotherMovieAfterTheEndKeepsItsRequestedStart() =
+		runTest {
+			val player = finishedMovie()
+			player.playItem(first.id, LoadOptions(startPositionMs = 25_000))
+			assertEquals(first.id, player.item()?.id)
+			assertEquals(25.0, engine.currentTime())
 		}
 
 	// queue/pause-boundary
