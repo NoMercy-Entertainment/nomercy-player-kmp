@@ -396,6 +396,37 @@ class TvChromeControllerTest {
 	}
 
 	@Test
+	fun searchOpenedFromLanguagesGoesBackToLanguages() {
+		val controller = watching()
+		controller.openDialog(TvDialog.Language)
+		controller.openDialog(TvDialog.SubtitleSearch)
+		controller.onBack()
+		assertEquals(TvDialog.Language, controller.ui.value.dialog)
+	}
+
+	@Test
+	fun onlyAPlayingFilmResumesOnEitherSeekExit() {
+		checkSeekExit(playing = false, commit = false)
+		checkSeekExit(playing = false, commit = true)
+		checkSeekExit(playing = true, commit = false)
+		checkSeekExit(playing = true, commit = true)
+	}
+
+	private fun checkSeekExit(
+		playing: Boolean,
+		commit: Boolean,
+	) {
+		val events = Callbacks()
+		val controller = TvChromeController(events, scheduler, playing, startOnPreScreen = false)
+		assertTrue(controller.onKey(PlayerKey.Right))
+		controller.onPlaybackChanged(false)
+		if (commit) controller.commitSeek(120f) else controller.onBack()
+		assertEquals(if (commit) listOf(120f) else emptyList(), events.seeks)
+		assertFalse(controller.ui.value.seekMode)
+		assertEquals(if (playing) listOf("pause", "play") else emptyList(), events.calls)
+	}
+
+	@Test
 	fun committingAScrubPutsTheDisplayBackOnTheRealPosition() {
 		// Without it the bar keeps showing a position somebody scrolled to and
 		// never played.

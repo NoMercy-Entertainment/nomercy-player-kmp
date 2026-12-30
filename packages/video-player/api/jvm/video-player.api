@@ -2387,6 +2387,7 @@ public final class tv/nomercy/player/video/tv/TvDialog : java/lang/Enum {
 	public static final field Language Ltv/nomercy/player/video/tv/TvDialog;
 	public static final field None Ltv/nomercy/player/video/tv/TvDialog;
 	public static final field PreScreen Ltv/nomercy/player/video/tv/TvDialog;
+	public static final field Settings Ltv/nomercy/player/video/tv/TvDialog;
 	public static final field Subtitle Ltv/nomercy/player/video/tv/TvDialog;
 	public static final field SubtitleSearch Ltv/nomercy/player/video/tv/TvDialog;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

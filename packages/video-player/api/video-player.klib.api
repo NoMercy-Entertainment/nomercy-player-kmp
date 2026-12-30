@@ -202,6 +202,7 @@ final enum class tv.nomercy.player.video.tv/TvDialog : kotlin/Enum<tv.nomercy.pl
     enum entry Language // tv.nomercy.player.video.tv/TvDialog.Language|null[0]
     enum entry None // tv.nomercy.player.video.tv/TvDialog.None|null[0]
     enum entry PreScreen // tv.nomercy.player.video.tv/TvDialog.PreScreen|null[0]
+    enum entry Settings // tv.nomercy.player.video.tv/TvDialog.Settings|null[0]
     enum entry Subtitle // tv.nomercy.player.video.tv/TvDialog.Subtitle|null[0]
     enum entry SubtitleSearch // tv.nomercy.player.video.tv/TvDialog.SubtitleSearch|null[0]
 

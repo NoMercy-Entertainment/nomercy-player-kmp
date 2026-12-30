@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.tv.TvTrack
+import tv.nomercy.player.video.ui.chrome.ChromeTestEpisode
 import tv.nomercy.player.video.ui.chrome.ChromeTestItem
 import tv.nomercy.player.video.ui.chrome.RecordingVideoBackend
 import kotlin.test.Test
@@ -53,6 +54,30 @@ abstract class TvChromeBindingGate {
 
 		return Mounted(player) { requireNotNull(latest) }
 	}
+
+	@Test
+	fun thePlayerQueueProvidesEpisodesWithoutAHostList() =
+		runComposeUiTest {
+			val player = NMVideoPlayer(RecordingVideoBackend())
+			val first = ChromeTestEpisode()
+			val second = first.copy(id = "s02e01", season = 2, episode = 1, title = "The Crossing")
+			var latest: TvChrome? = null
+			setContent {
+				LaunchedEffect(player) {
+					player.setup(PlayerConfig())
+					player.queue(listOf(first, second))
+					player.load(first)
+				}
+				latest = rememberTvChrome(player)
+			}
+			waitForIdle()
+			val chrome = requireNotNull(latest)
+			assertEquals(listOf(first.id, second.id), chrome.content.episodes.map { it.id })
+			chrome.controller.chooseEpisode(second.id)
+			waitForIdle()
+			val selected = player.stateFlow.value.item
+			assertEquals(second.id, selected?.id)
+		}
 
 	@Test
 	fun theTrackListsCarryWhatIsPlaying() =

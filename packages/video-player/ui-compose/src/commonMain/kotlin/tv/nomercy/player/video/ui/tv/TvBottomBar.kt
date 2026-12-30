@@ -8,20 +8,21 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.format.formatSeconds
 import tv.nomercy.player.video.tv.TvChromeCallbacks
@@ -29,11 +30,6 @@ import tv.nomercy.player.video.tv.TvTransportState
 import tv.nomercy.player.video.ui.chrome.ChromeTranslations
 import tv.nomercy.player.video.ui.chrome.get
 
-// The transport row along the bottom.
-//
-// Given state and callbacks rather than a store. What it drew before reached a
-// playback store directly, which is why it could not be rendered anywhere except
-// inside the application that owned one.
 @Composable
 public fun TvBottomBar(
 	state: TvTransportState,
@@ -42,66 +38,51 @@ public fun TvBottomBar(
 	modifier: Modifier = Modifier,
 	playFocusRequester: FocusRequester? = null,
 ) {
-	Column(modifier = modifier.fillMaxWidth().padding(BAR_PADDING).testTag(BOTTOM_BAR_TAG)) {
-		TvChapterProgressBar(
-			timeSeconds = state.timeSeconds,
-			durationSeconds = state.durationSeconds,
-			chapters = state.chapters,
-			modifier = Modifier.fillMaxWidth(),
+	val theme = tvTheme
+	val gradient = theme.bottomGradient
+	val order = LocalTvScreens.current.order
+	val standalone = LocalTvScene.current == null
+	val first = order.indexOf(TvPart.CHAPTER_PROGRESS) < order.indexOf(TvPart.BOTTOM_BAR)
+	Row(
+		modifier =
+			modifier
+				.fillMaxWidth()
+				.background(gradient)
+				.padding(horizontal = theme.transport, vertical = theme.edge)
+				.testTag(BOTTOM_BAR_TAG),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.SpaceBetween,
+	) {
+		if (first) ProgressSlot(state, Modifier.weight(1f))
+		if (standalone) TvIconButton(FluentIcons.Restart, strings.restart, callbacks::restart)
+		TvIconButton(
+			icon = if (state.isPlaying) TvGlyph.Pause.image() else TvGlyph.Play.image(),
+			description = if (state.isPlaying) strings.pause else strings.play,
+			onClick = callbacks::togglePlay,
+			modifier = Modifier.size(theme.play).then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
 		)
-
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(top = ROW_GAP),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
-		) {
-			BasicText(text = formatSeconds(state.timeSeconds), style = TextStyle(color = Color.White))
-
-			TvIconButton(
-				icon = FluentIcons.Restart,
-				description = strings.restart,
-				onClick = callbacks::restart,
-			)
-
-			// The one control a viewer reaches for without looking, so it is the
-			// one that takes focus when the bar appears.
-			TvIconButton(
-				icon = if (state.isPlaying) FluentIcons.Pause else FluentIcons.Play,
-				description = if (state.isPlaying) strings.pause else strings.play,
-				onClick = callbacks::togglePlay,
-				focusRequester = playFocusRequester,
-			)
-
-			TvIconButton(
-				icon = FluentIcons.Next,
-				description = strings.next,
-				onClick = callbacks::next,
-			)
-
-			// Remaining rather than total. Somebody deciding whether to start
-			// another episode is asking how much is left, not how long it was.
-			BasicText(
-				text = "-" + formatSeconds((state.durationSeconds - state.timeSeconds).coerceAtLeast(0.0)),
-				style = TextStyle(color = Color.White),
-			)
-		}
+		if (standalone) TvIconButton(FluentIcons.Next, strings.next, callbacks::next)
+		Spacer(Modifier.width(theme.medium))
+		BasicText(formatSeconds(state.timeSeconds), Modifier.padding(horizontal = theme.inset), style = theme.clock)
+		if (!first) ProgressSlot(state, Modifier.weight(1f))
+		BasicText(
+			formatSeconds((state.durationSeconds - state.timeSeconds).coerceAtLeast(0.0)),
+			Modifier.padding(start = theme.inset),
+			style = theme.clock.copy(color = theme.dim),
+		)
 	}
 }
 
-// Every string the chrome puts on screen, supplied by the host.
-//
-// A library that shipped English would be a library nobody outside English can
-// use, and one that reached for a resource identifier would only work on
-// Android.
-// Built for a locale, so a viewer reads the string the browser renders.
-//
-// The defaults below stay English because a data class needs some, and because
-// a host constructing one by hand should get something readable. Nobody should
-// construct one by hand: `TvChromeStrings.of("nl")` reads the generated table,
-// which is 79 locales of the web's own values.
-//
-// This class used to be the only translations the native chrome had — English,
-// reworded on the way in. Both halves of that were divergence.
+@Composable
+internal fun ProgressSlot(
+	state: TvTransportState,
+	modifier: Modifier,
+) {
+	TvSlot(TvPart.CHAPTER_PROGRESS, modifier) { slot ->
+		TvChapterProgressBar(state.timeSeconds, state.durationSeconds, state.chapters, slot)
+	}
+}
+
 public fun tvChromeStrings(locale: String): TvChromeStrings = tvChromeStrings(locale, SKIP_SECONDS)
 
 public fun tvChromeStrings(
@@ -223,7 +204,3 @@ public data class TvChromeStrings(
 )
 
 internal const val BOTTOM_BAR_TAG = "tv-bottom-bar"
-
-private val BAR_PADDING = 24.dp
-private val ROW_GAP = 12.dp
-private val BUTTON_GAP = 8.dp

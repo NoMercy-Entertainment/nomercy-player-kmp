@@ -53,6 +53,9 @@ public class TvChromeController(
 
 	private var autoHide: Cancellable? = null
 	private var volumeHide: Cancellable? = null
+	private var resumeAfterSeek = false
+	private var beforeSettings: TvChromeUi? = null
+	private var beforeSearch = TvDialog.Subtitle
 
 	// Answers whether the press was consumed. False hands it back, which is what
 	// lets a focused button take its own centre press and what lets the host
@@ -115,7 +118,8 @@ public class TvChromeController(
 		if (current.preScreenVisible || current.topBarHasFocus) return false
 
 		cancelAutoHide()
-		if (playing) callbacks.pause()
+		resumeAfterSeek = playing
+		if (resumeAfterSeek) callbacks.pause()
 		state.value = current.copy(controlsVisible = true, seekMode = true)
 		return true
 	}
@@ -152,7 +156,13 @@ public class TvChromeController(
 		val current: TvChromeUi = state.value
 
 		return when {
-			current.dialog == TvDialog.SubtitleSearch -> closeDialogTo(TvDialog.Subtitle)
+			current.dialog == TvDialog.Settings -> {
+				state.value = beforeSettings ?: current.copy(dialog = TvDialog.None)
+				beforeSettings = null
+				scheduleAutoHide()
+				true
+			}
+			current.dialog == TvDialog.SubtitleSearch -> closeDialogTo(beforeSearch)
 			current.dialog != TvDialog.None -> returnToPreScreen()
 			current.seekMode -> cancelSeek()
 			current.controlsVisible -> hideControls()
@@ -195,9 +205,6 @@ public class TvChromeController(
 		return true
 	}
 
-	// Choosing closes the list. A viewer who picked a track is done with it, and
-	// leaving it open means a second press to get back to the film they changed
-	// it for.
 	public fun chooseEpisode(id: String) {
 		content?.selectEpisode(id)
 		returnToPreScreen()
@@ -205,12 +212,12 @@ public class TvChromeController(
 
 	public fun chooseAudioTrack(id: String) {
 		content?.selectAudioTrack(id)
-		returnToPreScreen()
+		if (!state.value.dialog.staysOpen()) returnToPreScreen()
 	}
 
 	public fun chooseSubtitleTrack(id: String) {
 		content?.selectSubtitleTrack(id)
-		returnToPreScreen()
+		if (!state.value.dialog.staysOpen()) returnToPreScreen()
 	}
 
 	// Leaves the list open: the host answers with a dialog of its own or with
@@ -221,7 +228,17 @@ public class TvChromeController(
 
 	public fun openDialog(dialog: TvDialog) {
 		cancelAutoHide()
-		state.value = state.value.copy(dialog = dialog, controlsVisible = false, preScreenVisible = false)
+		if (dialog == TvDialog.SubtitleSearch) {
+			beforeSearch = if (state.value.dialog == TvDialog.Language) TvDialog.Language else TvDialog.Subtitle
+		}
+		if (dialog == TvDialog.Settings) beforeSettings = state.value.copy(topBarHasFocus = false)
+		state.value =
+			state.value.copy(
+				dialog = dialog,
+				controlsVisible = false,
+				preScreenVisible = false,
+				topBarHasFocus = false,
+			)
 	}
 
 	public fun dismissPreScreen() {
@@ -252,25 +269,25 @@ public class TvChromeController(
 
 	public fun commitSeek(toSeconds: Float) {
 		callbacks.seek(toSeconds)
-		callbacks.overrideTime(null)
-		state.value = state.value.copy(seekMode = false)
-		scheduleAutoHide()
+		cancelSeek()
 	}
 
 	// Puts the display back where the film actually is. Without it the bar keeps
 	// showing the position somebody scrolled to and never played.
 	public fun cancelSeek(): Boolean {
+		val resume = resumeAfterSeek && state.value.seekMode
+		resumeAfterSeek = false
 		callbacks.overrideTime(null)
 		state.value = state.value.copy(seekMode = false)
+		if (resume) callbacks.play()
 		scheduleAutoHide()
 		return true
 	}
 
 	// A new item must not inherit the last item's scrub bar or scrubbed time.
 	public fun onItemChanged() {
-		callbacks.overrideTime(null)
-		state.value = state.value.copy(seekMode = false)
-		scheduleAutoHide()
+		resumeAfterSeek = false
+		cancelSeek()
 	}
 
 	// The top bar holds focus while a viewer reads it, so the controls must not
@@ -340,5 +357,11 @@ public class TvChromeController(
 // His TV player's, and the default. Public so a host asking for the trailer's
 // four is naming a difference from a stated number rather than a bare literal.
 public const val AUTO_HIDE_MS: Long = 5_000L
+
+private fun TvDialog.staysOpen(): Boolean =
+	when (this) {
+		TvDialog.Settings, TvDialog.Language, TvDialog.Subtitle -> true
+		TvDialog.None, TvDialog.PreScreen, TvDialog.Episodes, TvDialog.SubtitleSearch -> false
+	}
 
 private const val VOLUME_VISIBLE_MS = 2_000L

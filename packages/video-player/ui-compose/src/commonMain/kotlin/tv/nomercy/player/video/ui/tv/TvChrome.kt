@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.tv
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,111 +40,121 @@ import tv.nomercy.player.video.ui.chrome.menus.subtitleLabel
 import tv.nomercy.player.video.ui.chrome.rememberChromeLocale
 import tv.nomercy.player.video.ui.chrome.rememberChromeScheduler
 import tv.nomercy.player.video.ui.chrome.rememberPresentedSecondKey
+import tv.nomercy.player.video.ui.chrome.rememberViewModeRevision
 import tv.nomercy.player.video.ui.chrome.shownSecond
 import tv.nomercy.player.video.ui.offersPause
 import tv.nomercy.player.video.ui.thumbnails.PreviewSprite
 
-// The television chrome, bound to a player.
-//
-// The state machine and its widgets were built to take a controller and a
-// snapshot rather than a player, which is what let them be tested against
-// fixtures and what keeps a set-top box build free of anything a phone needs.
-// The cost of that is that somebody has to do this, and until now the somebody
-// was every consumer.
 public class TvChrome(
 	public val controller: TvChromeController,
 	public val transport: TvTransportState,
 	public val content: TvChromeContent,
-	/**
-	 * The decoded sheet the seek strip is drawn from, when the host has one.
-	 *
-	 * Carried here rather than on TvTransportState because that type lives in the
-	 * library's own commonMain, which depends on no UI toolkit at all — a decoded
-	 * ImageBitmap on it would tie every consumer of a transport snapshot to
-	 * Compose. This class is already the Compose-side assembly, so it is where a
-	 * Compose bitmap belongs.
-	 */
 	public val sprite: PreviewSprite? = null,
 )
 
-// The lists and the episodes come from different places on purpose. Tracks are
-// the engine's and are read off the player; episodes are the host's library and
-// a player has no business asking what is in it.
-@Suppress("LongMethod")
+private val noSearch: () -> Unit = {}
+
+internal val TvChromeController.hasSearch: Boolean
+	get() {
+		val handler = callbacks
+		return handler is PlayerTvCallbacks && handler.hasSearch()
+	}
+
 @Composable
 public fun rememberTvChrome(
 	player: NMVideoPlayer,
 	episodes: List<TvEpisode> = emptyList(),
 	onExit: () -> Unit = {},
 	onSelectEpisode: (String) -> Unit = {},
-	onSearchSubtitles: () -> Unit = {},
-	/**
-	 * The sheet, from whoever loaded it.
-	 *
-	 * A parameter rather than something read off the player, for the reason the
-	 * episode list is: decoding a sprite sheet is a fetch and a bitmap, and a
-	 * player library that did it would be choosing a host's image loader for it.
-	 * loadPreviewSprite builds one; this is the door it goes through on a
-	 * television, and until it existed there was none.
-	 */
+	onSearchSubtitles: () -> Unit = noSearch,
 	previewSprite: PreviewSprite? = null,
 ): TvChrome {
-	val scope: CoroutineScope = rememberCoroutineScope()
-	val snapshot: PlayerState by player.stateFlow.collectAsState()
-	val locale = rememberChromeLocale()
-
-	// What the scrub bar shows while a viewer is still moving it. Held here
-	// rather than pushed at the player, because the film has not moved yet:
-	// seeking on every step of a scrub is the seek storm the engine answers by
-	// stalling.
-	var preview: Float? by remember { mutableStateOf(null) }
-
-	// Read at call time: the host's lambdas change as its state does.
+	val scope = rememberCoroutineScope()
+	val snapshot by player.stateFlow.collectAsState()
+	rememberViewModeRevision(player)
+	var preview by remember(player) { mutableStateOf<Float?>(null) }
 	val latestExit by rememberUpdatedState(onExit)
-	val latestSelect by rememberUpdatedState(onSelectEpisode)
 	val latestSearch by rememberUpdatedState(onSearchSubtitles)
-
-	val callbacks: TvChromeCallbacks =
-		remember(player, scope) {
-			PlayerTvCallbacks(player, scope, { latestExit() }) { preview = it }
-		}
-	val content: TvContentCallbacks =
-		remember(player, scope) {
-			PlayerTvContent(player, scope, { latestSelect(it) }, { latestSearch() })
-		}
+	val select = episodeSelection(player, episodes, scope, onSelectEpisode)
 	val scheduler = rememberChromeScheduler()
-
-	val controller: TvChromeController =
+	val controller =
 		remember(player, scheduler) {
+			val callbacks =
+				PlayerTvCallbacks(player, scope, { latestExit() }, { latestSearch !== noSearch }) { preview = it }
+			val content = PlayerTvContent(player, scope, select) { latestSearch() }
 			TvChromeController(callbacks, scheduler, content = content)
 		}
-
 	DropScrubOnItemChange(snapshot.item?.id, controller)
-	rememberPresentedSecondKey(player, snapshot.playState == PlayState.PLAYING)
-
+	DisposableEffect(controller) { onDispose(controller::dispose) }
+	val playing = snapshot.playState == PlayState.PLAYING
+	LaunchedEffect(controller, playing) {
+		if (playing) controller.dismissPreScreen()
+		controller.onPlaybackChanged(playing)
+	}
+	rememberPresentedSecondKey(player, playing)
 	return TvChrome(
-		controller = controller,
-		transport =
-			TvTransportState(
-				isPlaying = snapshot.offersPause,
-				timeSeconds = shownSecond(preview, player, snapshot),
-				durationSeconds = snapshot.duration,
-				chapters = player.chapters().map(::tvChapterOf),
-				seekStep = (player.getPlugin(TvKeyHandlerPlugin.id) as? TvKeyHandlerPlugin)?.arrowStep() ?: snapshot.seekStep,
-			),
-		content =
-			TvChromeContent(
-				item = chromeItemOf(snapshot.item),
-				episodes = episodes,
-				audioTracks = player.audioTracks().map { tvTrackOf(it, player.audioTrack()) },
-				subtitleTracks =
-					player.subtitles().mapIndexed { index, track ->
-						tvTrackOf(track, player.subtitle(), subtitleLabel(track, index, locale))
-					},
-			),
-		sprite = previewSprite,
+		controller,
+		transportOf(player, snapshot, preview),
+		contentOf(player, snapshot, episodes, rememberChromeLocale()),
+		previewSprite,
 	)
 }
+
+@Composable
+private fun episodeSelection(
+	player: NMVideoPlayer,
+	episodes: List<TvEpisode>,
+	scope: CoroutineScope,
+	onSelect: (String) -> Unit,
+): (String) -> Unit {
+	val host by rememberUpdatedState(onSelect)
+	val local by rememberUpdatedState(episodes.isEmpty())
+	return remember(player) {
+		{ identifier ->
+			if (local && player.queue().any { it.id == identifier }) {
+				scope.launch { player.item(identifier, autoplay = true) }
+			} else {
+				host(identifier)
+			}
+		}
+	}
+}
+
+private fun transportOf(
+	player: NMVideoPlayer,
+	snapshot: PlayerState,
+	preview: Float?,
+): TvTransportState =
+	TvTransportState(
+		isPlaying = snapshot.offersPause,
+		timeSeconds = shownSecond(preview, player, snapshot),
+		durationSeconds = snapshot.duration,
+		chapters = player.chapters().map(::tvChapterOf),
+		seekStep = (player.getPlugin(TvKeyHandlerPlugin.id) as? TvKeyHandlerPlugin)?.arrowStep() ?: snapshot.seekStep,
+	)
+
+private fun contentOf(
+	player: NMVideoPlayer,
+	snapshot: PlayerState,
+	episodes: List<TvEpisode>,
+	locale: String,
+): TvChromeContent =
+	TvChromeContent(
+		item = chromeItemOf(snapshot.item),
+		episodes =
+			episodes.ifEmpty {
+				player.queue().mapNotNull { item ->
+					val title = item.title?.takeIf { it.isNotBlank() }
+					val current = item.id == snapshot.item?.id
+					title?.let { TvEpisode(item.id, it, chromeItemOf(item)?.description, current) }
+				}
+			},
+		audioTracks = player.audioTracks().map { tvTrackOf(it, player.audioTrack()) },
+		subtitleTracks =
+			player.subtitles().mapIndexed { index, track ->
+				tvTrackOf(track, player.subtitle(), subtitleLabel(track, index, locale))
+			},
+	)
 
 @Composable
 private fun DropScrubOnItemChange(
@@ -176,6 +187,7 @@ private class PlayerTvCallbacks(
 	private val player: NMVideoPlayer,
 	private val scope: CoroutineScope,
 	private val onExit: () -> Unit,
+	val hasSearch: () -> Boolean,
 	private val onPreview: (Float?) -> Unit,
 ) : TvChromeCallbacks {
 	override fun play() {
@@ -190,9 +202,6 @@ private class PlayerTvCallbacks(
 		scope.launch { player.togglePlayback() }
 	}
 
-	// Absolute, because this is where a scrub is committed: the bar knows
-	// exactly where it was left, and a delta computed from a position that has
-	// moved since would land somewhere else.
 	override fun seek(seconds: Float) {
 		onPreview(null)
 		scope.launch { player.time(seconds.toDouble()) }
@@ -201,7 +210,10 @@ private class PlayerTvCallbacks(
 	override fun overrideTime(seconds: Float?): Unit = onPreview(seconds)
 
 	override fun restart() {
-		scope.launch { player.time(0.0) }
+		scope.launch {
+			player.time(0.0)
+			player.play()
+		}
 	}
 
 	override fun next() {
@@ -219,19 +231,12 @@ private class PlayerTvContent(
 ) : TvContentCallbacks {
 	override fun selectEpisode(id: String): Unit = onSelectEpisode(id)
 
-	// By identifier against the list the player reported, so a track that has
-	// moved since the menu was drawn still selects the one whose name was read.
 	override fun selectAudioTrack(id: String) {
 		player.audioTracks().firstOrNull { it.id == id }?.let { track ->
-			// Launched, not awaited: the setter suspends because the reference
-			// puts a cancellable before-hook in front of it, and a D-pad menu
-			// row is not a suspending call site.
 			scope.launch { player.audioTrack(track) }
 		}
 	}
 
-	// Null is off, which is a row in the list rather than an absence, so an
-	// identifier that matches nothing turns them off rather than doing nothing.
 	override fun selectSubtitleTrack(id: String) {
 		scope.launch { player.subtitle(player.subtitles().firstOrNull { it.id == id }) }
 	}
