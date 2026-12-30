@@ -71,10 +71,7 @@ public open class MediaSessionPlugin(
 
 	private var durationMs: Long = 0
 
-	// Whether a real CoreEvents.Time update has arrived for the CURRENT item.
-	// Reset alongside durationMs on every announce(); flipped true the moment
-	// one lands, live or not — that flip is what tells "live" apart from
-	// "not measured yet" below.
+	// A measured zero means live. An initial zero means the length is unknown.
 	private var durationKnown: Boolean = false
 
 	// The live signal the last push went out with, so a stream that ends is pushed again.
@@ -110,32 +107,11 @@ public open class MediaSessionPlugin(
 		on(CoreEvents.Pause) { pendingPlayback(false) }
 		holdClockDuringWaits()
 		listenForSessionEnd()
+		on(CoreEvents.Duration, ::updateDuration)
 		on(CoreEvents.Time) { update ->
 			positionMs = toMillis(update.time)
 			noteTick(positionMs)
-			val newDurationMs = toMillis(update.duration)
-			// Only pushed when the duration actually moves — the item's
-			// duration is usually still unknown at announce() (Item fires
-			// before the engine has read it), so every notification built
-			// that way carried durationMs=0 forever and Media3 drew no seek
-			// bar for it at all, confirmed live, real device, 2026-08-12.
-			//
-			// Routed through pushNowPlaying(), NOT announce() — announce()
-			// resets positionMs to 0 and durationKnown to false, which called
-			// from here (every tick, once durationKnown flips back to false
-			// by its own reset) snapped the reported position back to zero
-			// every second and produced exactly the flicker this file's top
-			// comment already warns against — confirmed live, real device,
-			// 2026-08-12 (the seek bar vanished within a few seconds of
-			// playback starting).
-			val changed = durationMs != newDurationMs
-			val firstTickForItem = !durationKnown
-			durationKnown = true
-			durationMs = newDurationMs
-			val isNews: Boolean = changed || live() != pushedLive
-			if (firstTickForItem || isNews) {
-				playbackItem()?.let { pushNowPlaying(it) }
-			}
+			updateDuration(update.duration)
 		}
 		on(CoreEvents.Seek) { position ->
 			positionMs = toMillis(position.time)
@@ -161,6 +137,16 @@ public open class MediaSessionPlugin(
 		// built and started and the session plugin is one line further down.
 		// Without this the lock screen stays empty until the track changes.
 		playbackItem()?.let { announce(it) }
+	}
+
+	private fun updateDuration(seconds: Double) {
+		if (isPassivelyMirroring()) return
+		val measured = toMillis(seconds)
+		val unchanged = durationKnown && durationMs == measured && live() == pushedLive
+		if (unchanged) return
+		durationKnown = true
+		durationMs = measured
+		playbackItem()?.let { pushNowPlaying(it) }
 	}
 
 	override fun dispose() {
@@ -356,24 +342,14 @@ public open class MediaSessionPlugin(
 		}
 
 		positionMs = 0
-		// Reset alongside position — a track change carries over the PREVIOUS
-		// track's durationMs otherwise, since only the Time handler ever wrote
-		// it, and that handler only re-announces on the 0-to-known transition
-		// (see its own comment). Without this reset that transition never
-		// happens again after the first track: switching songs (or to a radio
-		// station with a different length) left the notification/mini-player
-		// showing the old track's stale duration and a progress bar computed
-		// against it — confirmed live, real device, 2026-08-12.
+		// Never carry the previous title's length into the new notification.
 		durationMs = 0
 		durationKnown = false
 		pushNowPlaying(item)
 		opened.setCustomButtons(customButtonsFor(item))
 	}
 
-	// The metadata half of announce(), without the item-change resets —
-	// positionMs and durationKnown carry over. This is what the Time
-	// handler's duration correction calls: it is fixing up the CURRENT
-	// item's metadata, not starting a new one, so it must not touch either.
+	// A duration correction must preserve the current position.
 	private fun pushNowPlaying(item: PlaylistItem) {
 		val opened: SystemTransport = liveTransport() ?: return
 		val playing: NowPlaying = nowPlayingFor(item)

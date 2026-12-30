@@ -514,6 +514,10 @@ public open class ComposedPlayer(
 		// film: the countdown expired harmlessly while paused, and nothing
 		// would arm it again.
 		context.on(CoreEvents.Play) { activity.onPlaybackResumed() }
+		context.on(CoreEvents.Pause) { activity.bumpActivity() }
+		context.on(CoreEvents.Seek) { seek ->
+			if (seek.source == ActionSource.USER) activity.bumpActivity()
+		}
 
 		// The other half of the chapter seam. Chapters routinely resolve before
 		// the engine has read a duration, and there is no end to fill up to until
@@ -562,13 +566,7 @@ public open class ComposedPlayer(
 	// ── Lifecycle ────────────────────────────────────────────────────────────
 
 	public open suspend fun setup(config: PlayerConfig = PlayerConfig()): ComposedPlayer {
-		lifecycle.setup(config) {
-			config.language?.takeIf { it.isNotBlank() }?.let { tag ->
-				if (words is DefaultTranslator) words.startLanguage(tag) else words.language(tag)
-			}
-			lifecycle.ensureActive()
-			configure(config)
-		}
+		setupPlayback(config)
 		activity.bumpActivity()
 		return this
 	}
@@ -602,6 +600,23 @@ public open class ComposedPlayer(
 		lifecycle.onCleanup("activity") { activity.dispose() }
 
 		if (config.audioFocus) mountAudioFocus()
+	}
+
+	private suspend fun setupPlayback(config: PlayerConfig) {
+		val hasPicture = video != null || context.backend?.reportsRenderedFirstFrame == true
+		val initial = if (hasPicture) queue.item() ?: queue.queue().firstOrNull() else null
+		val loads = context.loadsRequested
+		lifecycle.setup(config) {
+			config.language?.takeIf { it.isNotBlank() }?.let { tag ->
+				if (words is DefaultTranslator) words.startLanguage(tag) else words.language(tag)
+			}
+			lifecycle.ensureActive()
+			configure(config)
+		}
+
+		// A ready listener may already have opened a title or stopped playback.
+		if (initial == null || context.loadsRequested != loads) return
+		if (context.phase == PlayerPhase.READY) queue.item(initial.id, autoplay = false)
 	}
 
 	public open fun ready(): Deferred<Unit> = lifecycle.ready()

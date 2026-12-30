@@ -127,6 +127,17 @@ class TimeControllerTest {
 	}
 
 	@Test
+	fun anEngineStillOnTheOpeningFrameDoesNotReachTheNextSecond() {
+		val stopwatch = TestClock()
+		val rig = TimeRig(stopwatch).ready()
+		rig.ctx.playState = PlayState.PLAYING
+		repeat(5) {
+			assertTrue(rig.time.presentedTime() < 1.0)
+			stopwatch.advance(500L)
+		}
+	}
+
+	@Test
 	fun theCarryStopsAtTheCadenceTheEngineReportsAt() {
 		// An engine that stops speaking entirely — a stall, a lost backend —
 		// must not let the playhead run away on its own. The carry is bounded
