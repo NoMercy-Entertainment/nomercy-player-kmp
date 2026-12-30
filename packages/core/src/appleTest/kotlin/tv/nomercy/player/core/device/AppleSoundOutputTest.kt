@@ -103,13 +103,19 @@ class AppleSoundOutputTest {
 	@Test
 	fun anotherRouteAsksAgain() =
 		runTest {
-			val host: AppleDeviceHost = hostOn(route(AVAudioSessionPortHDMI))
+			val system = FakeAppleSystem(route = route(AVAudioSessionPortHDMI))
+			val host = AppleDeviceHost(system)
+			assertIs<HostAnswer.NotKnown>(host.soundOutput().passthrough)
 			val asked = async(UnconfinedTestDispatcher(testScheduler)) { host.changes().first() }
 			// An answer given before the route moved proves nothing about the move.
 			assertFalse(asked.isCompleted, "asked again before any route changed")
 
+			system.route = route(AVAudioSessionPortBluetoothA2DP, channels = 2)
 			NSNotificationCenter.defaultCenter.postNotificationName(AVAudioSessionRouteChangeNotification, null)
 
 			asked.await()
+			val changed = host.soundOutput()
+			assertEquals(SoundOutputType.BLUETOOTH, changed.type)
+			assertIs<HostAnswer.NotKnown>(changed.passthrough)
 		}
 }

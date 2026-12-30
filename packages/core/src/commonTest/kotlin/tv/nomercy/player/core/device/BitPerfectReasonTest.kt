@@ -28,6 +28,21 @@ class BitPerfectReasonTest {
 	): BitPerfectReason = bitPerfectReason(isWished = true, route, sound)
 
 	@Test
+	fun aRouteChangeOrModifiedSignalEndsVerifiedDelivery() {
+		val output = converter(STUDIO)
+		val original = unchanged(STUDIO)
+		val resampled = original.copy(delivered = STUDIO.copy(sampleRateHz = 48_000))
+		assertEquals(BitPerfectReason.ACTIVE, reason(output, original))
+		assertEquals(BitPerfectReason.FORMAT_CHANGED, reason(output, resampled))
+		for (change in listOf(BitPerfectReason.SOFTWARE_GAIN, BitPerfectReason.OTHER_SOUND)) {
+			assertEquals(change, reason(output, original.copy(changes = setOf(change))))
+		}
+		assertEquals(BitPerfectReason.OUTPUT_NOT_KNOWN, reason(output.copy(type = SoundOutputType.UNKNOWN), original))
+		assertEquals(BitPerfectReason.NOT_GRANTED, reason(output.copy(granted = null), original))
+		assertEquals(BitPerfectReason.ACTIVE, reason(output, original))
+	}
+
+	@Test
 	fun soundThatTheConverterTakesAsItIsPlaysUnchanged() {
 		listOf(CD, STUDIO, STUDIO.copy(channels = 1)).forEach { format ->
 			assertEquals(BitPerfectReason.ACTIVE, reason(converter(format), unchanged(format)))

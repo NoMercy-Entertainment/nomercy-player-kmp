@@ -49,6 +49,7 @@ import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.cast.VideoCastPlugin
 import tv.nomercy.player.video.item.SidecarTracksInput
 import tv.nomercy.player.video.item.VideoPlaylistItem
+import tv.nomercy.player.video.preferences.VideoPreferencesPlugin
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 import tv.nomercy.player.video.thumbnails.SpriteCue
 
@@ -298,7 +299,10 @@ public open class NMVideoPlayer(
 		// began at zero.
 		context.startPositionFor = { item -> resumePositionMs(item) }
 		val chosenLanguage = context.preferredAudioLanguageFor
-		context.preferredAudioLanguageFor = { item -> chosenLanguage(item) ?: options().defaultAudioLanguage }
+		context.preferredAudioLanguageFor = { item ->
+			val preferences = getPlugin(VideoPreferencesPlugin.id) as? VideoPreferencesPlugin
+			chosenLanguage(item) ?: preferences?.languageForLoad ?: options().defaultAudioLanguage
+		}
 
 		// Once the engine has populated its lists, which is what mediaReady
 		// says. Asking any earlier reads two empty lists and picks nothing.

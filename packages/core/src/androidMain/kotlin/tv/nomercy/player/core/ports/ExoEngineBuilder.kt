@@ -312,7 +312,7 @@ private class EqualiserRenderersFactory(
 		val sink: AudioSink =
 			musicSound?.let { sound -> musicSink(context, builder, processor, sound) }
 				?: builder.setAudioOutputProvider(routedTracks.provider).build()
-		return StereoBitstreamDecodingSink(sink)
+		return StereoBitstreamDecodingSink(sink, passthroughRoute)
 	}
 }
 

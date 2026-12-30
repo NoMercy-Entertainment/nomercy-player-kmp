@@ -26,7 +26,7 @@ internal actual fun prepareMpvInput(
 ): MpvInput = MpvInput(source)
 
 public actual fun defaultPlatform(): Platform =
-	object : EnginePlatform {
+	object : EnginePlatform, AudioInputRouter by AndroidAudioInput(PlatformEnvironment.requireContext().androidContext) {
 		override val audioOutput: AudioOutputRouter by lazy {
 			AndroidAudioRouter(PlatformEnvironment.requireContext().androidContext, { null }) { AudioOutputResult.NO_ENGINE }
 		}

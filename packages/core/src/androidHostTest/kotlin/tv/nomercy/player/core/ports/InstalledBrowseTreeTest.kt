@@ -9,9 +9,12 @@
 package tv.nomercy.player.core.ports
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.plugin.BrowseNode
 import tv.nomercy.player.core.plugin.BrowseTreeProvider
 import tv.nomercy.player.core.plugin.EmptyBrowseTree
+import tv.nomercy.player.testing.FakeMediaBackend
+import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,7 +28,7 @@ import kotlin.test.assertTrue
 // a plugin with nowhere to pass a tree in — so these tests each install what
 // they read rather than leaning on the order they happen to run in.
 class InstalledBrowseTreeTest {
-	private class Catalogue(
+	private class Catalog(
 		private val entries: List<BrowseNode>,
 	) : BrowseTreeProvider {
 		override suspend fun root(): BrowseNode = BrowseNode(id = ROOT, title = "My library", browsable = true)
@@ -34,10 +37,31 @@ class InstalledBrowseTreeTest {
 	}
 
 	@Test
+	fun selectingAServerTrackStartsThatTrackOnThePhone() =
+		runTest {
+			val backend = FakeMediaBackend()
+			val player = ComposedPlayer(backend = backend, scope = backgroundScope)
+			player.setup()
+			val track = TestItem("track", "https://example.com/audio.flac")
+			val tree = Catalog(listOf(BrowseNode(track.id, "Track", playable = true)))
+			val binding = PlatformEnvironment.installBrowsePlayback(tree, player, backgroundScope) { listOf(track) }
+			try {
+				val selected = PlatformEnvironment.browseTree.children(ROOT).single()
+				checkNotNull(PlatformEnvironment.browseSelection).invoke(selected.id)
+				testScheduler.runCurrent()
+				assertEquals(listOf(track.url), backend.loadedUrls)
+				assertEquals(1, backend.playCount)
+			} finally {
+				binding.dispose()
+				player.dispose()
+			}
+		}
+
+	@Test
 	fun theInstalledTreeIsTheOneReadBack() =
 		runTest {
 			PlatformEnvironment.installBrowseTree(
-				Catalogue(listOf(BrowseNode(id = "album-1", title = "An album", browsable = true))),
+				Catalog(listOf(BrowseNode(id = "album-1", title = "An album", browsable = true))),
 			)
 
 			assertEquals(ROOT, PlatformEnvironment.browseTree.root().id)
@@ -51,10 +75,10 @@ class InstalledBrowseTreeTest {
 	fun installingASecondTreeReplacesTheFirstRatherThanAddingToIt() =
 		runTest {
 			PlatformEnvironment.installBrowseTree(
-				Catalogue(listOf(BrowseNode(id = "old", title = "Old"))),
+				Catalog(listOf(BrowseNode(id = "old", title = "Old"))),
 			)
 			PlatformEnvironment.installBrowseTree(
-				Catalogue(listOf(BrowseNode(id = "new", title = "New"))),
+				Catalog(listOf(BrowseNode(id = "new", title = "New"))),
 			)
 
 			assertEquals(listOf("new"), PlatformEnvironment.browseTree.children(ROOT).map { it.id })

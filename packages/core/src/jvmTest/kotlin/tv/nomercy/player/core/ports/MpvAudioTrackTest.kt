@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val PLAYING_FLAC: Map<String, String> =
@@ -30,6 +31,20 @@ private val PLAYING_FLAC: Map<String, String> =
 private const val WAIT_SECONDS: Long = 5L
 
 class MpvAudioTrackTest {
+	@Test
+	fun theLanguageIsSetBeforeOpeningAndClearedForTheNextFile() =
+		runBlocking {
+			val engine = FakeLibMpv()
+			val backend = MpvVideoBackend(engine.library)
+			try {
+				backend.load("first.mkv", LoadOptions(preferredAudioLanguage = "eng"))
+				backend.load("second.mkv", LoadOptions())
+				assertEquals(listOf<String?>("eng", ""), engine.languagesAtOpen)
+			} finally {
+				backend.release()
+			}
+		}
+
 	@Test
 	fun theTrackThatPlaysIsAnnounced() {
 		val announced = CountDownLatch(1)

@@ -11,6 +11,12 @@ package tv.nomercy.player.core.ports
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.plugin.BrowseNode
 import tv.nomercy.player.core.plugin.BrowseTreeProvider
 import tv.nomercy.player.core.plugin.EmptyBrowseTree
@@ -104,3 +110,33 @@ public fun PlatformEnvironment.installBrowseSelection(onChosen: (mediaId: String
 
 public val PlatformEnvironment.browseSelection: ((String) -> Unit)?
 	get() = installedBrowseSelection
+
+/** The selected row names a track in the server queue returned by the host. */
+public fun PlatformEnvironment.installBrowsePlayback(
+	provider: BrowseTreeProvider,
+	player: ComposedPlayer,
+	scope: CoroutineScope,
+	queueFor: suspend (String) -> List<PlaylistItem>,
+): Subscription {
+	var pending: Job? = null
+	val select: (String) -> Unit = { id ->
+		pending?.cancel()
+		pending =
+			scope.launch {
+				val tracks = queueFor(id)
+				if (tracks.any { it.id == id }) {
+					player.queue(tracks)
+					player.playItem(id)
+				}
+			}
+	}
+	installBrowseTree(provider)
+	installBrowseSelection(select)
+	return Subscription {
+		pending?.cancel()
+		if (installedBrowseSelection === select) {
+			installedBrowseSelection = null
+			if (installedBrowseTree === provider) installedBrowseTree = null
+		}
+	}
+}

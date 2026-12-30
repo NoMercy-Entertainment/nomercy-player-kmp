@@ -13,6 +13,18 @@ import kotlin.test.assertEquals
 
 class FormatTimeTest {
 	@Test
+	fun onlyAnEndlessStreamShowsLive() {
+		val ended = MusicChromeState(timeSeconds = 120.0, durationSeconds = 120.0)
+		assertEquals("2:00", ended.durationLabel())
+		assertEquals("2:00", ended.copy(timeSeconds = 30.0).durationLabel())
+		assertEquals("0:00", ended.copy(durationSeconds = Double.NaN).durationLabel())
+		assertEquals("0:00", ended.copy(durationSeconds = 0.0).durationLabel())
+		val stream = ended.copy(durationSeconds = Double.POSITIVE_INFINITY)
+		assertEquals("Live", stream.durationLabel())
+		assertEquals("Direct", stream.durationLabel("Direct"))
+	}
+
+	@Test
 	fun aSongIsMinutesAndSeconds() {
 		assertEquals("3:12", formatTime(192.9))
 	}

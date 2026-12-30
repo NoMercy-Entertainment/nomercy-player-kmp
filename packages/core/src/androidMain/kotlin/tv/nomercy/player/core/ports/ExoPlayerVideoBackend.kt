@@ -613,6 +613,8 @@ public class ExoPlayerVideoBackend internal constructor(
 	@Volatile private var cachedVideoSize: VideoSize? = null
 
 	@Volatile private var cachedAudioTracks: List<AudioTrack> = emptyList()
+	private var rankedTracks: Tracks? = null
+	private var audioCandidates: List<AudioPickCandidate> = emptyList()
 
 	@Volatile private var cachedSubtitleTracks: List<SubtitleTrack> = emptyList()
 
@@ -990,7 +992,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				val cause = outageCause(retryingSource, error)
 				val isReconnecting = cause !== error && networkRecoveryJob?.isActive == true
 				if (refusedAsUnplayable || isReconnecting) return
-				if (recoverFromTunnelingRefusal(cause) || restartAfterDecodeError(cause)) return
+				if (recoverPlayback(cause)) return
 				val status: Int = SourceOutage.httpStatusOf(cause)
 				val endsAtOnce: Boolean =
 					!sawConnectionFailure &&
@@ -1116,6 +1118,10 @@ public class ExoPlayerVideoBackend internal constructor(
 	private fun pickMainAudio(target: Player) {
 		val slots: List<ExoTrackMapper.AudioSlot> =
 			ExoTrackMapper.audioSlots(target.currentTracks, ::decodesNatively, ::takesUnmixed)
+		if (target === player) {
+			rankedTracks = target.currentTracks
+			audioCandidates = slots.map { it.candidate }
+		}
 		val overrides = target.trackSelectionParameters.overrides
 		if (slots.isEmpty() || slots.any { overrides.containsKey(it.group.mediaTrackGroup) }) return
 
@@ -1174,6 +1180,27 @@ public class ExoPlayerVideoBackend internal constructor(
 		player.prepare()
 		return true
 	}
+
+	private fun recoverPlayback(error: PlaybackException): Boolean =
+		recoverFromTunnelingRefusal(error) || restartAfterDecodeError(error) || recoverFromAudioFailure(error)
+
+	private fun recoverFromAudioFailure(error: PlaybackException): Boolean {
+		val failedOutput =
+			error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+				error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+		if (!failedOutput || !engine.renderers.refusePassthrough()) return false
+		player.prepare()
+		return true
+	}
+
+	/** Use when the receiver accepted encoded audio but the host verified silence. */
+	public suspend fun reportSilentPassthrough(): Unit =
+		onMain {
+			if (engine.renderers.refusePassthrough()) {
+				player.stop()
+				player.prepare()
+			}
+		}
 
 	private val decodeRestart = DecodeRestart()
 
@@ -2023,7 +2050,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		val tracks: Tracks = player.currentTracks
 		cachedQualityLevels = ExoTrackMapper.qualityLevels(tracks).map(::withDeclaredRange)
 		cachedQuality = ExoTrackMapper.selectedQuality(tracks)
-		cachedAudioTracks = ExoTrackMapper.audioTracks(tracks)
+		cachedAudioTracks = rankedAudioTracks(tracks)
 		cachedSubtitleTracks = ExoTrackMapper.subtitleTracks(tracks)
 		cachedAudioTrack = ExoTrackMapper.selectedAudioTrack(tracks)
 		cachedSubtitleTrack = ExoTrackMapper.selectedSubtitleTrack(tracks)
@@ -2196,6 +2223,18 @@ public class ExoPlayerVideoBackend internal constructor(
 		val index: Int = QualityMatcher.match(level, levels) ?: return null
 		val (group, track) = ExoTrackMapper.qualitySlots(player.currentTracks).getOrNull(index) ?: return null
 		return TrackSelectionOverride(group.mediaTrackGroup, track)
+	}
+
+	private fun rankedAudioTracks(tracks: Tracks): List<AudioTrack> {
+		val available = ExoTrackMapper.audioTracks(tracks)
+		if (tracks !== rankedTracks) return available
+		val limit = maxOutputChannels
+		available.forEachIndexed { index, track ->
+			audioCandidates.getOrNull(index)?.let { candidate ->
+				track.withCandidate(candidate.copy(channels = minOf(candidate.channels, limit)))
+			}
+		}
+		return available
 	}
 
 	override fun audioTracks(): List<AudioTrack> = cachedAudioTracks

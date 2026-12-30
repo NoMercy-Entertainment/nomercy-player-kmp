@@ -106,12 +106,26 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 	) : this(context, enablePassthrough, SystemAudioCapabilitiesSource(context))
 
 	private val changeListeners: MutableList<() -> Unit> = mutableListOf()
+	internal val passthroughRoute = PassthroughRoute()
+
+	internal fun refusePassthrough(): Boolean {
+		if (!deviceSupportsSurround || !passthroughRoute.refuse()) return false
+		notifyRouteChange()
+		return true
+	}
+
+	private fun notifyRouteChange() {
+		changeListeners.toList().forEach { it() }
+	}
 
 	// Called on the main thread when the route's capabilities may have changed.
 	// The engine uses it to re-apply the offload preference to its selector.
 	internal fun onCapabilitiesChanged(listener: () -> Unit) {
 		if (changeListeners.isEmpty()) {
-			capabilities.listen { changeListeners.toList().forEach { it() } }
+			capabilities.listen {
+				passthroughRoute.changed()
+				notifyRouteChange()
+			}
 		}
 		changeListeners += listener
 	}
@@ -155,7 +169,10 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 	// compressed frames go straight to the HAL — and both are needed. This is
 	// how the other half learns whether to bother.
 	public val deviceSupportsSurround: Boolean
-		get() = enablePassthrough && SURROUND_ENCODINGS.any { capabilities.supportsEncoding(it.first) }
+		get() {
+			if (!enablePassthrough || passthroughRoute.refused) return false
+			return SURROUND_ENCODINGS.any { capabilities.supportsEncoding(it.first) }
+		}
 
 	// The encodings this sink actually advertises, for a host that wants to say
 	// so in a settings screen. Empty on a phone by construction, not by
@@ -199,6 +216,7 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 				.setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
 				.setAudioOutputProvider(routedTracks.provider)
 				.build(),
+			passthroughRoute,
 		)
 
 	public companion object {

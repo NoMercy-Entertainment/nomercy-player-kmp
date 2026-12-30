@@ -46,6 +46,7 @@ internal class FakeLibMpv(
 
 	/** Every command, as its words. */
 	val commands: MutableList<List<String>> = CopyOnWriteArrayList()
+	val languagesAtOpen: MutableList<String?> = CopyOnWriteArrayList()
 
 	/** Every call on a handle that was already destroyed. Real mpv hangs or crashes there, so this one hangs. */
 	val callsAfterDestroy: MutableList<String> = CopyOnWriteArrayList()
@@ -68,7 +69,11 @@ internal class FakeLibMpv(
 					0
 				}
 				"mpv_command" -> {
-					commands += (args[1] as Array<*>).filterNotNull().map(Any::toString)
+					val words = (args[1] as Array<*>).filterNotNull().map(Any::toString)
+					if (words.firstOrNull() == "loadfile") {
+						languagesAtOpen += properties.lastOrNull { it.handle == handle && it.name == "alang" }?.value
+					}
+					commands += words
 					0
 				}
 				"mpv_get_property_string" -> {

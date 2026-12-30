@@ -202,6 +202,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 		// A seek before the player holds the item is silently dropped.
 		pendingStartMs = opts.startPositionMs.coerceAtLeast(0L)
+		pendingAudioLanguage = opts.preferredAudioLanguage
 		val address = NSURL.URLWithString(url)
 		if (address?.fileURL == false) reportWaiting()
 		val playable = address?.let { silentChecks.newSource(it, opts, playlistReader) }
@@ -404,6 +405,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 	/** Where the pending load should begin, applied once its item is in the player. */
 	@Volatile private var pendingStartMs: Long = 0L
+	@Volatile private var pendingAudioLanguage: String? = null
 
 	// Set by the audio backend; a tap lives on one item's mix, so every new item needs its own.
 	internal var audioMixSource: ((AVAssetTrack) -> AVMutableAudioMix?)? = null
@@ -426,6 +428,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		}
 		tracks.loadedAsset = asset
 		val item = AVPlayerItem(asset = asset)
+		pendingAudioLanguage?.let { language -> tracks.selectFirstAudio(item, language) }
 		followFromLiveEdge(item, liveSync)
 		attachAudioMix(item, asset)
 		// Before the player is given the item, so the first cue of a film that

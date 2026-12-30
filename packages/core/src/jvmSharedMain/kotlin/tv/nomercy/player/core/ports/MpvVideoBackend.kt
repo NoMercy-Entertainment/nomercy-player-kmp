@@ -379,6 +379,7 @@ public class MpvVideoBackend internal constructor(
 		// demuxer is ready is dropped, silently, on every engine here.
 		mpv.mpv_set_property_string(handle, PAUSE, if (opts.autoplay) NO else YES)
 		mpv.mpv_set_property_string(handle, "start", prepared.start(opts))
+		mpv.mpv_set_property_string(handle, "alang", opts.preferredAudioLanguage.orEmpty())
 		val demuxOptions = if (isMpvPlaylist(address) && openPlaylist.isOpen) "prefer_x_start=1" else ""
 		mpv.mpv_set_property_string(handle, "demuxer-lavf-o", demuxOptions)
 

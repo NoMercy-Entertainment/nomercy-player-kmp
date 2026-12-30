@@ -139,7 +139,21 @@ public open class MediaSessionPlugin(
 		// their hearing — which is the common order, because the player is
 		// built and started and the session plugin is one line further down.
 		// Without this the lock screen stays empty until the track changes.
-		playbackItem()?.let { announce(it) }
+		on(CoreEvents.VisibilityVisible) {
+			if (!isPassivelyMirroring() && lastState == TransportPlaybackState.PLAYING) republish()
+		}
+		if (!isPassivelyMirroring()) publishCurrentPlayback()
+	}
+
+	private fun publishCurrentPlayback() {
+		val current = playbackItem() ?: return
+		announce(current)
+		val snapshot = (attachedHost as? ComposedPlayer)?.state() ?: return
+		if (snapshot.playState == PlayState.PLAYING) {
+			positionMs = toMillis(snapshot.time)
+			updateDuration(snapshot.duration)
+			settle(TransportPlaybackState.PLAYING)
+		}
 	}
 
 	private fun updateDuration(seconds: Double) {

@@ -165,6 +165,27 @@ class BiquadEqAudioProcessorTest {
 	}
 
 	@Test
+	fun theFirstBlockAfterGainIsAudibleWithAndWithoutSpectrumAnalysis() {
+		val gain = 0.5
+		for (analyze in listOf(false, true)) {
+			val processor = configured()
+			val graph = processor.graph()
+			graph.eqEnabled(true)
+			graph.preGain(gain)
+			val tap = if (analyze) graph.installFrameTap {} else null
+			try {
+				processor.queueInput(sine(TONE))
+				val output = levelDb(processor.output, TONE)
+				val original = levelDb(sine(TONE), TONE)
+				assertEquals(original + 20 * log10(gain), output, LEAK_TOLERANCE_DB)
+			} finally {
+				tap?.dispose()
+				processor.reset()
+			}
+		}
+	}
+
+	@Test
 	fun theSpectrumTapSeesTheToneThatWasPlayed() {
 		val processor: BiquadEqAudioProcessor = configured()
 		val frame = AtomicReference<VisualizationFrame>()

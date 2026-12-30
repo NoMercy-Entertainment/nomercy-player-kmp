@@ -22,6 +22,7 @@ import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.QualityMode
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.matchAudioTrack
 import tv.nomercy.player.core.ports.subtitleKindOf
 import tv.nomercy.player.video.NMVideoPlayer
 import tv.nomercy.player.video.VideoEvents
@@ -98,6 +99,9 @@ public open class VideoPreferencesPlugin(
 
 	private val store: VideoPreferencesStore get() = VideoPreferencesStore(storage)
 
+	internal val languageForLoad: String?
+		get() = cachedAudioLanguage.takeIf { enabled() && opts.restoreAudio }
+
 	override fun use() {
 		on(CoreEvents.SubtitleStyle) { style -> remember { store.saveStyle(style) } }
 		on(CoreEvents.Volume) { change -> remember { store.saveVolume(change.level) } }
@@ -147,6 +151,9 @@ public open class VideoPreferencesPlugin(
 	// because the two halves answer different questions: the block above
 	// records a viewer's choice, this one reinstates it.
 	private fun installRestores() {
+		on(CoreEvents.BeforeLoad) { event ->
+			if (opts.restoreAudio) event.delay { readAudio() }
+		}
 		// Records what is owed and restores nothing: the cursor moves while the
 		// outgoing item is still loaded, so the engine still answers with ITS
 		// track list.
@@ -407,12 +414,8 @@ public open class VideoPreferencesPlugin(
 		if (available.isEmpty()) return false
 		val language = readAudio() ?: return true
 		val label = store.audioLabel()
-		val matches = available.filter { it.language == language }
 		val current = player.audioTrack()
-		val wanted =
-			matches.firstOrNull { it.label == label }
-				?: current?.takeIf { it in matches }
-				?: matches.firstOrNull()
+		val wanted = matchAudioTrack(available, language, label)
 		if (wanted != null && wanted != current) {
 			applySelection { player.audioTrack(wanted) }
 		}

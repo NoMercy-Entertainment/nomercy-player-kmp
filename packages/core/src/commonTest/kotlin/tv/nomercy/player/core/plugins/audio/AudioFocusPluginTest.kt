@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.controllers.ComposedPlayer
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.PlaySource
+import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.FocusChange
 import tv.nomercy.player.core.ports.FocusLossKind
@@ -82,6 +83,57 @@ class AudioFocusPluginTest {
 		player.addPlugin(audioFocusPlugin(player, eager(), duck = { duckGains += it }, openPort = { port }))
 		return Wiring(player, port, duckGains, playCount, pauseCount)
 	}
+
+	@Test
+	fun aRemoteSessionLeavesLocalSoundAndFocusAloneUntilReclaimed() =
+		runTest {
+			val local = wire()
+			val remote = wire()
+			local.player.emit(CoreEvents.Play, PlaySource())
+			remote.player.castState(CastState.CONNECTED)
+			remote.player.emit(CoreEvents.Play, PlaySource())
+			assertEquals(false, remote.port.requested)
+			assertEquals(0, local.pauseCount.size)
+			local.player.emit(CoreEvents.Play, PlaySource())
+			assertEquals(0, remote.pauseCount.size)
+			remote.player.castState(CastState.DISCONNECTED)
+			remote.player.emit(CoreEvents.Play, PlaySource())
+			assertTrue(remote.port.requested)
+			assertEquals(1, local.pauseCount.size)
+		}
+
+	@Test
+	fun hardwareKeysFollowLivePlaybackEvenWhenTheRemoteRemainsConnected() =
+		runTest {
+			val local = wire().player
+			val remote = wire().player
+			remote.castState(CastState.CONNECTED)
+			fun target() = ProcessPlaybackOwner.volumeKeyTarget(local, remote)
+			assertEquals(remote, target())
+			local.play()
+			testScheduler.runCurrent()
+			assertEquals(local, target())
+			assertEquals(null, ProcessPlaybackOwner.volumeKeyTarget(local, remote, otherAudioPlaying = true))
+			local.stop()
+			testScheduler.runCurrent()
+			assertEquals(remote, target())
+			remote.castState(CastState.DISCONNECTED)
+			assertEquals(null, target())
+		}
+
+	@Test
+	fun externalSoundAndLocalPlaybackShareOneOwner() =
+		runTest {
+			val local = wire()
+			var externalPlaying = true
+			val stopExternal = { externalPlaying = false }
+			ProcessPlaybackOwner.claim(stopExternal)
+			local.player.emit(CoreEvents.Play, PlaySource())
+			assertEquals(false, externalPlaying)
+			ProcessPlaybackOwner.claim(stopExternal)
+			assertEquals(1, local.pauseCount.size)
+			ProcessPlaybackOwner.release(stopExternal)
+		}
 
 	@Test
 	fun playingRequestsFocus() =

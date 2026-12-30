@@ -104,6 +104,7 @@ public final class tv/nomercy/player/music/ui/MusicIconsKt {
 
 public final class tv/nomercy/player/music/ui/MusicScrubberKt {
 	public static final fun MusicScrubber (Ltv/nomercy/player/music/ui/MusicChromeState;Ltv/nomercy/player/music/ui/MusicCommands;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalMusicLiveLabel ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class tv/nomercy/player/music/ui/MusicStrings {

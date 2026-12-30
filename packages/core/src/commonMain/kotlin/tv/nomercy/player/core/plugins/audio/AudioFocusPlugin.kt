@@ -16,6 +16,7 @@ import tv.nomercy.player.core.events.PlaySource
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
+import tv.nomercy.player.core.player.CastState
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.ports.AudioFocusPort
@@ -67,21 +68,21 @@ public open class AudioFocusPlugin(
 	private var requestEpoch = 0
 	private var ducked = false
 
+	internal var remoteOutput: Boolean = false
+
 	override fun use() {
 		val opened: AudioFocusPort = openPort()
 		port = opened
 		outputWatch = opened.watchOutputRemoved(::handleBecomingNoisy)
 
-		on(CoreEvents.Play) { source: PlaySource ->
-			ProcessPlaybackOwner.claim(pause)
-			// A seek settling is not a new request for focus.
-			if (isUserDriven(source)) {
-				arbiter.onUserResumed()
-				val epoch = requestEpoch
-				val answer = opened.request { change -> if (epoch == requestEpoch) onFocusChange(change) }
-				focusLost(answer != FocusRequestResult.GRANTED || isAwaitingGain)
+		on(CoreEvents.CastState) { change ->
+			remoteOutput = change.state == CastState.CONNECTED.token
+			if (remoteOutput) {
+				abandon()
+				ProcessPlaybackOwner.release(pause)
 			}
 		}
+		on(CoreEvents.Play) { source -> if (!remoteOutput) claimFocus(opened, source) }
 
 		on(CoreEvents.Pause) { source: PlaySource ->
 			if (isUserDriven(source)) {
@@ -97,7 +98,22 @@ public open class AudioFocusPlugin(
 			abandon()
 			ProcessPlaybackOwner.release(pause)
 		}
-		on(CoreEvents.Ended) { abandon() }
+		on(CoreEvents.Ended) {
+			abandon()
+			ProcessPlaybackOwner.release(pause)
+		}
+	}
+
+	private fun claimFocus(
+		opened: AudioFocusPort,
+		source: PlaySource,
+	) {
+		ProcessPlaybackOwner.claim(pause)
+		if (!isUserDriven(source)) return
+		arbiter.onUserResumed()
+		val epoch = requestEpoch
+		val answer = opened.request { change -> if (epoch == requestEpoch) onFocusChange(change) }
+		focusLost(answer != FocusRequestResult.GRANTED || isAwaitingGain)
 	}
 
 	override fun dispose() {
@@ -184,5 +200,5 @@ public fun audioFocusPlugin(
 		openPort = openPort,
 		arbiter = arbiter,
 		focusLost = { isLost -> player.backend()?.audioFocusLost(isLost) },
-	)
+	).also { it.remoteOutput = player.castState() == CastState.CONNECTED }
 }

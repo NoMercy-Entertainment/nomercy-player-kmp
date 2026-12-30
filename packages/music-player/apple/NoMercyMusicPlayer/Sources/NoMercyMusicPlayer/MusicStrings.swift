@@ -21,6 +21,7 @@ public struct MusicStrings: Sendable {
     public var collapse: String = "Close player"
     public var expand: String = "Open player"
     public var queue: String = "Up next"
+    public var live: String = "Live"
 
     // What the button will DO, which is what a label is for. A control that
     // announced its own state would tell a screen reader "repeat off" on a
