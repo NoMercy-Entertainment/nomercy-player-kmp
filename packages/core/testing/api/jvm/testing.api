@@ -187,6 +187,7 @@ public final class tv/nomercy/player/testing/FakePlayer : tv/nomercy/player/core
 	public fun report (Ltv/nomercy/player/core/errors/PlayerError;)V
 	public fun resolveCueParser (Ljava/lang/String;Ljava/lang/String;)Ltv/nomercy/player/core/ports/CueParser;
 	public fun resolveUrl (Ljava/lang/String;Ltv/nomercy/player/core/ports/UrlCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun seekStep ()D
 	public fun setup (Ltv/nomercy/player/core/player/PlayerConfig;)Ltv/nomercy/player/core/player/Player;
 	public fun sourceUrl (Ltv/nomercy/player/core/media/PlaylistItem;)Ljava/lang/String;
 	public fun state ()Ltv/nomercy/player/core/player/PlayerState;

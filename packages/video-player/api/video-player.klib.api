@@ -428,6 +428,7 @@ abstract interface tv.nomercy.player.video.input/VideoState { // tv.nomercy.play
     abstract fun isPlaying(): kotlin/Boolean // tv.nomercy.player.video.input/VideoState.isPlaying|isPlaying(){}[0]
     abstract fun time(): kotlin/Double // tv.nomercy.player.video.input/VideoState.time|time(){}[0]
     open fun chapters(): kotlin.collections/List<tv.nomercy.player.core.media/Chapter> // tv.nomercy.player.video.input/VideoState.chapters|chapters(){}[0]
+    open fun seekStep(): kotlin/Double // tv.nomercy.player.video.input/VideoState.seekStep|seekStep(){}[0]
     open fun title(): kotlin/String? // tv.nomercy.player.video.input/VideoState.title|title(){}[0]
 }
 
@@ -1885,7 +1886,7 @@ final class tv.nomercy.player.video.tv/TvTrack { // tv.nomercy.player.video.tv/T
 }
 
 final class tv.nomercy.player.video.tv/TvTransportState { // tv.nomercy.player.video.tv/TvTransportState|null[0]
-    constructor <init>(kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> = ...) // tv.nomercy.player.video.tv/TvTransportState.<init>|<init>(kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.collections.List<tv.nomercy.player.video.tv.TvChapter>){}[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> = ..., kotlin/Double = ...) // tv.nomercy.player.video.tv/TvTransportState.<init>|<init>(kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.collections.List<tv.nomercy.player.video.tv.TvChapter>;kotlin.Double){}[0]
 
     final val chapters // tv.nomercy.player.video.tv/TvTransportState.chapters|{}chapters[0]
         final fun <get-chapters>(): kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> // tv.nomercy.player.video.tv/TvTransportState.chapters.<get-chapters>|<get-chapters>(){}[0]
@@ -1893,6 +1894,8 @@ final class tv.nomercy.player.video.tv/TvTransportState { // tv.nomercy.player.v
         final fun <get-durationSeconds>(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.durationSeconds.<get-durationSeconds>|<get-durationSeconds>(){}[0]
     final val isPlaying // tv.nomercy.player.video.tv/TvTransportState.isPlaying|{}isPlaying[0]
         final fun <get-isPlaying>(): kotlin/Boolean // tv.nomercy.player.video.tv/TvTransportState.isPlaying.<get-isPlaying>|<get-isPlaying>(){}[0]
+    final val seekStep // tv.nomercy.player.video.tv/TvTransportState.seekStep|{}seekStep[0]
+        final fun <get-seekStep>(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.seekStep.<get-seekStep>|<get-seekStep>(){}[0]
     final val timeSeconds // tv.nomercy.player.video.tv/TvTransportState.timeSeconds|{}timeSeconds[0]
         final fun <get-timeSeconds>(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.timeSeconds.<get-timeSeconds>|<get-timeSeconds>(){}[0]
 
@@ -1900,7 +1903,8 @@ final class tv.nomercy.player.video.tv/TvTransportState { // tv.nomercy.player.v
     final fun component2(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.component2|component2(){}[0]
     final fun component3(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.component3|component3(){}[0]
     final fun component4(): kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> // tv.nomercy.player.video.tv/TvTransportState.component4|component4(){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> = ...): tv.nomercy.player.video.tv/TvTransportState // tv.nomercy.player.video.tv/TvTransportState.copy|copy(kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.collections.List<tv.nomercy.player.video.tv.TvChapter>){}[0]
+    final fun component5(): kotlin/Double // tv.nomercy.player.video.tv/TvTransportState.component5|component5(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin.collections/List<tv.nomercy.player.video.tv/TvChapter> = ..., kotlin/Double = ...): tv.nomercy.player.video.tv/TvTransportState // tv.nomercy.player.video.tv/TvTransportState.copy|copy(kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.collections.List<tv.nomercy.player.video.tv.TvChapter>;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.tv/TvTransportState.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.video.tv/TvTransportState.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.video.tv/TvTransportState.toString|toString(){}[0]
@@ -2264,6 +2268,7 @@ open class tv.nomercy.player.video.input/TvKeyHandlerPlugin : tv.nomercy.player.
     open val manifest // tv.nomercy.player.video.input/TvKeyHandlerPlugin.manifest|{}manifest[0]
         open fun <get-manifest>(): tv.nomercy.player.core.plugin/PluginManifest // tv.nomercy.player.video.input/TvKeyHandlerPlugin.manifest.<get-manifest>|<get-manifest>(){}[0]
 
+    final fun arrowStep(): kotlin/Double // tv.nomercy.player.video.input/TvKeyHandlerPlugin.arrowStep|arrowStep(){}[0]
     open fun addAspectRatioKeys() // tv.nomercy.player.video.input/TvKeyHandlerPlugin.addAspectRatioKeys|addAspectRatioKeys(){}[0]
     open fun addBookmarkKey() // tv.nomercy.player.video.input/TvKeyHandlerPlugin.addBookmarkKey|addBookmarkKey(){}[0]
     open fun addDefaults() // tv.nomercy.player.video.input/TvKeyHandlerPlugin.addDefaults|addDefaults(){}[0]
@@ -2290,6 +2295,7 @@ open class tv.nomercy.player.video.input/VideoKeyHandlerPlugin : tv.nomercy.play
     open val manifest // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.manifest|{}manifest[0]
         open fun <get-manifest>(): tv.nomercy.player.core.plugin/PluginManifest // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.manifest.<get-manifest>|<get-manifest>(){}[0]
 
+    final fun step(): kotlin/Double // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.step|step(){}[0]
     open fun addAspectRatioKeys() // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.addAspectRatioKeys|addAspectRatioKeys(){}[0]
     open fun addChapterKeys() // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.addChapterKeys|addChapterKeys(){}[0]
     open fun addDefaults() // tv.nomercy.player.video.input/VideoKeyHandlerPlugin.addDefaults|addDefaults(){}[0]
@@ -2746,7 +2752,7 @@ final class tv.nomercy.player.video.apple/AppleVideoEngine { // tv.nomercy.playe
 
 // Targets: [apple]
 final class tv.nomercy.player.video.apple/AppleVideoSnapshot { // tv.nomercy.player.video.apple/AppleVideoSnapshot|null[0]
-    constructor <init>(kotlin/Boolean, kotlin/Boolean, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Int, kotlin/Boolean, kotlin/Double, kotlin/Int, kotlin/Int, kotlin/String?, kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel>, tv.nomercy.player.core.ports/QualityLevel?, kotlin.collections/List<tv.nomercy.player.core.ports/AudioTrack>, tv.nomercy.player.core.ports/AudioTrack?, kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack>, tv.nomercy.player.core.ports/SubtitleTrack?) // tv.nomercy.player.video.apple/AppleVideoSnapshot.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.QualityLevel>;tv.nomercy.player.core.ports.QualityLevel?;kotlin.collections.List<tv.nomercy.player.core.ports.AudioTrack>;tv.nomercy.player.core.ports.AudioTrack?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
+    constructor <init>(kotlin/Boolean, kotlin/Boolean, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Int, kotlin/Boolean, kotlin/Double, kotlin/Int, kotlin/Int, kotlin/String?, kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel>, tv.nomercy.player.core.ports/QualityLevel?, kotlin.collections/List<tv.nomercy.player.core.ports/AudioTrack>, tv.nomercy.player.core.ports/AudioTrack?, kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack>, tv.nomercy.player.core.ports/SubtitleTrack?, kotlin/Double = ...) // tv.nomercy.player.video.apple/AppleVideoSnapshot.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.QualityLevel>;tv.nomercy.player.core.ports.QualityLevel?;kotlin.collections.List<tv.nomercy.player.core.ports.AudioTrack>;tv.nomercy.player.core.ports.AudioTrack?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?;kotlin.Double){}[0]
 
     final val activeAudio // tv.nomercy.player.video.apple/AppleVideoSnapshot.activeAudio|{}activeAudio[0]
         final fun <get-activeAudio>(): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.video.apple/AppleVideoSnapshot.activeAudio.<get-activeAudio>|<get-activeAudio>(){}[0]
@@ -2774,6 +2780,8 @@ final class tv.nomercy.player.video.apple/AppleVideoSnapshot { // tv.nomercy.pla
         final fun <get-queueSize>(): kotlin/Int // tv.nomercy.player.video.apple/AppleVideoSnapshot.queueSize.<get-queueSize>|<get-queueSize>(){}[0]
     final val rate // tv.nomercy.player.video.apple/AppleVideoSnapshot.rate|{}rate[0]
         final fun <get-rate>(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.rate.<get-rate>|<get-rate>(){}[0]
+    final val seekStep // tv.nomercy.player.video.apple/AppleVideoSnapshot.seekStep|{}seekStep[0]
+        final fun <get-seekStep>(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.seekStep.<get-seekStep>|<get-seekStep>(){}[0]
     final val subtitleTracks // tv.nomercy.player.video.apple/AppleVideoSnapshot.subtitleTracks|{}subtitleTracks[0]
         final fun <get-subtitleTracks>(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video.apple/AppleVideoSnapshot.subtitleTracks.<get-subtitleTracks>|<get-subtitleTracks>(){}[0]
     final val timeSeconds // tv.nomercy.player.video.apple/AppleVideoSnapshot.timeSeconds|{}timeSeconds[0]
@@ -2792,6 +2800,7 @@ final class tv.nomercy.player.video.apple/AppleVideoSnapshot { // tv.nomercy.pla
     final fun component15(): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.video.apple/AppleVideoSnapshot.component15|component15(){}[0]
     final fun component16(): kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> // tv.nomercy.player.video.apple/AppleVideoSnapshot.component16|component16(){}[0]
     final fun component17(): tv.nomercy.player.core.ports/SubtitleTrack? // tv.nomercy.player.video.apple/AppleVideoSnapshot.component17|component17(){}[0]
+    final fun component18(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.component18|component18(){}[0]
     final fun component2(): kotlin/Boolean // tv.nomercy.player.video.apple/AppleVideoSnapshot.component2|component2(){}[0]
     final fun component3(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.component3|component3(){}[0]
     final fun component4(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.component4|component4(){}[0]
@@ -2800,7 +2809,7 @@ final class tv.nomercy.player.video.apple/AppleVideoSnapshot { // tv.nomercy.pla
     final fun component7(): kotlin/Boolean // tv.nomercy.player.video.apple/AppleVideoSnapshot.component7|component7(){}[0]
     final fun component8(): kotlin/Double // tv.nomercy.player.video.apple/AppleVideoSnapshot.component8|component8(){}[0]
     final fun component9(): kotlin/Int // tv.nomercy.player.video.apple/AppleVideoSnapshot.component9|component9(){}[0]
-    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel> = ..., tv.nomercy.player.core.ports/QualityLevel? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/AudioTrack> = ..., tv.nomercy.player.core.ports/AudioTrack? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> = ..., tv.nomercy.player.core.ports/SubtitleTrack? = ...): tv.nomercy.player.video.apple/AppleVideoSnapshot // tv.nomercy.player.video.apple/AppleVideoSnapshot.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.QualityLevel>;tv.nomercy.player.core.ports.QualityLevel?;kotlin.collections.List<tv.nomercy.player.core.ports.AudioTrack>;tv.nomercy.player.core.ports.AudioTrack?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel> = ..., tv.nomercy.player.core.ports/QualityLevel? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/AudioTrack> = ..., tv.nomercy.player.core.ports/AudioTrack? = ..., kotlin.collections/List<tv.nomercy.player.core.ports/SubtitleTrack> = ..., tv.nomercy.player.core.ports/SubtitleTrack? = ..., kotlin/Double = ...): tv.nomercy.player.video.apple/AppleVideoSnapshot // tv.nomercy.player.video.apple/AppleVideoSnapshot.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.String?;kotlin.collections.List<tv.nomercy.player.core.ports.QualityLevel>;tv.nomercy.player.core.ports.QualityLevel?;kotlin.collections.List<tv.nomercy.player.core.ports.AudioTrack>;tv.nomercy.player.core.ports.AudioTrack?;kotlin.collections.List<tv.nomercy.player.core.ports.SubtitleTrack>;tv.nomercy.player.core.ports.SubtitleTrack?;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.video.apple/AppleVideoSnapshot.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.video.apple/AppleVideoSnapshot.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.video.apple/AppleVideoSnapshot.toString|toString(){}[0]
