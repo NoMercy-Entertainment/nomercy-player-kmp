@@ -49,6 +49,14 @@ internal class AVPlayerTracks(
 
 	fun audioTrack(track: AudioTrack): Unit = select(AUDIBLE, track.id)
 
+	fun selectFirstAudio(
+		item: AVPlayerItem,
+		language: String,
+	) {
+		val track = matchAudioTrack(audioTracks(), language) ?: return
+		select(AUDIBLE, track.id, item)
+	}
+
 	fun subtitleTracks(): List<SubtitleTrack> = optionsIn(LEGIBLE).mapIndexed(::subtitleTrackOf)
 
 	fun subtitleTrack(): SubtitleTrack? = selectedIndexIn(LEGIBLE)?.let { subtitleTracks().getOrNull(it) }
@@ -88,6 +96,7 @@ internal class AVPlayerTracks(
 	private fun select(
 		characteristic: String,
 		id: String,
+		item: AVPlayerItem? = player.currentItem,
 	) {
 		val group: AVMediaSelectionGroup = groupFor(characteristic) ?: return
 		val option: AVMediaSelectionOption? =
@@ -95,7 +104,7 @@ internal class AVPlayerTracks(
 				.substringAfter(':')
 				.toIntOrNull()
 				?.let { group.options.getOrNull(it) as? AVMediaSelectionOption }
-		option?.let { player.currentItem?.selectMediaOption(it, group) }
+		option?.let { item?.selectMediaOption(it, group) }
 	}
 }
 

@@ -57,6 +57,19 @@ class AudioCapabilitiesRefreshTest {
 	private val context: Context = ApplicationProvider.getApplicationContext()
 
 	@Test
+	fun automaticOffloadStaysOffAfterARefusalUntilTheReceiverChanges() {
+		val source = FakeSource(setOf(C.ENCODING_AC3))
+		val renderers = AudioPassthroughRenderersFactory(context, true, source)
+		val decisions = mutableListOf<Boolean>()
+		renderers.onCapabilitiesChanged { decisions += renderers.isOffloadWanted }
+		assertTrue(renderers.isOffloadWanted)
+		assertTrue(renderers.refusePassthrough())
+		assertFalse(renderers.refusePassthrough())
+		source.routeChanged()
+		assertEquals(listOf(false, true), decisions)
+	}
+
+	@Test
 	fun anAvrThatWakesAfterTheBoxIsNoticed() {
 		val source = FakeSource(emptySet())
 		val renderers = AudioPassthroughRenderersFactory(context, true, source)

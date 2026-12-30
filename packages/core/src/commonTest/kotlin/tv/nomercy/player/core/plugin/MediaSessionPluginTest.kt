@@ -528,6 +528,54 @@ class MediaSessionPluginTest {
 		}
 
 	@Test
+	fun aLateSessionPublishesActivePlaybackAndRefreshesWhenVisible() =
+		runTest {
+			val player = ComposedPlayer(backend = FakeMediaBackend(), scope = backgroundScope)
+			player.setup()
+			player.queue(listOf(DemoItem()))
+			player.play()
+			testScheduler.runCurrent()
+			val transport = FakeSystemTransport()
+			player.addPlugin(MediaSessionPlugin(RecordingTransportCommands(), openTransport = { transport }))
+			assertEquals(TransportPlaybackState.PLAYING, transport.lastState)
+			val beforeReturn = transport.pushes.size
+			player.emit(CoreEvents.VisibilityVisible, Unit)
+			assertTrue(transport.pushes.drop(beforeReturn).any { it.startsWith("nowPlaying:") })
+			assertEquals(player.item()?.title, transport.lastNowPlaying?.title)
+			assertEquals(TransportPlaybackState.PLAYING, transport.lastState)
+			player.dispose()
+		}
+
+	@Test
+	fun aCastOnlySessionAcceptsMediaKeysUntilItsOwnerLeaves() =
+		runTest {
+			val transport = FakeSystemTransport()
+			val commands = RecordingTransportCommands()
+			val player = ComposedPlayer(backend = null, scope = backgroundScope)
+			player.setup()
+			val remote =
+				object : MediaSessionPlugin(commands, openTransport = { transport }) {
+					override fun isPassivelyMirroring(): Boolean = true
+
+					fun publish(playing: Boolean) {
+						publishMirroredItem(DemoItem(), 120_000)
+						publishMirroredState(playing, 8_000)
+					}
+				}
+			player.addPlugin(remote)
+			assertEquals(null, transport.lastNowPlaying)
+			remote.publish(true)
+			transport.simulateOsAction("pause")
+			remote.publish(false)
+			assertEquals(TransportPlaybackState.PAUSED, transport.lastState)
+			assertEquals(8_000L, transport.lastPositionMs)
+			player.dispose()
+			transport.simulateOsAction("play")
+			assertTrue(transport.released)
+			assertEquals(listOf("pause"), commands.calls)
+		}
+
+	@Test
 	fun aPluginInstalledAfterPlaybackStartedStillFillsTheLockScreen() =
 		runTest {
 			// The common order, not an edge case: a consumer builds the player,

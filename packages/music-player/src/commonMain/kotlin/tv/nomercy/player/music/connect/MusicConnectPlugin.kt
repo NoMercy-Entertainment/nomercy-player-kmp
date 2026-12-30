@@ -65,6 +65,7 @@ public open class MusicConnectPlugin(
 		private set
 
 	protected var lastAppliedSeq: Long = 0
+	private var ownLevel: Int? = null
 		private set
 
 	private var subscription: Job? = null
@@ -240,6 +241,7 @@ public open class MusicConnectPlugin(
 	}
 
 	override fun dispose() {
+		ownLevel = null
 		subscription?.cancel()
 		subscription = null
 		clockSync?.cancel()
@@ -258,10 +260,15 @@ public open class MusicConnectPlugin(
 		val item = frame.item ?: return endSession(frame)
 		localStartUntilMs = 0
 		val wasActive = isActiveDevice
+		if (!frame.deviceId.equals(activeDeviceId, ignoreCase = true)) ownLevel = null
 		activeDeviceId = frame.deviceId
 
 		// A stale track can still carry a new volume for this device.
-		ownVolumeIn(frame, channel.deviceId)?.let { own -> scope.launch { applyOwnVolume(own) } }
+		val level = ownVolumeIn(frame, channel.deviceId)
+		if (level != null && level != ownLevel) {
+			ownLevel = level
+			scope.launch { applyOwnVolume(level) }
+		}
 
 		scope.launch {
 			// Compare before settings replace the queue and move its cursor.
@@ -667,6 +674,7 @@ public open class MusicConnectPlugin(
 
 	private fun resetSession() {
 		activeDeviceId = null
+		ownLevel = null
 		lastAppliedSeq = 0
 		playingShield = null
 		advanceShield = null

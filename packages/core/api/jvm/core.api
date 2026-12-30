@@ -7325,6 +7325,8 @@ public final class tv/nomercy/player/core/plugins/audio/ProcessPlaybackOwner {
 	public static final field INSTANCE Ltv/nomercy/player/core/plugins/audio/ProcessPlaybackOwner;
 	public final fun claim (Lkotlin/jvm/functions/Function0;)V
 	public final fun release (Lkotlin/jvm/functions/Function0;)V
+	public final fun volumeKeyTarget (Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/controllers/ComposedPlayer;Z)Ltv/nomercy/player/core/controllers/ComposedPlayer;
+	public static synthetic fun volumeKeyTarget$default (Ltv/nomercy/player/core/plugins/audio/ProcessPlaybackOwner;Ltv/nomercy/player/core/controllers/ComposedPlayer;Ltv/nomercy/player/core/controllers/ComposedPlayer;ZILjava/lang/Object;)Ltv/nomercy/player/core/controllers/ComposedPlayer;
 }
 
 public abstract interface class tv/nomercy/player/core/plugins/audio/SpectrumEvents {
@@ -9607,6 +9609,17 @@ public final class tv/nomercy/player/core/ports/AudioFocusPortKt {
 	public static final fun defaultAudioFocusPort ()Ltv/nomercy/player/core/ports/AudioFocusPort;
 }
 
+public abstract interface class tv/nomercy/player/core/ports/AudioInputRouter {
+	public abstract fun audioInputs ()Ljava/util/Map;
+	public abstract fun captureAudio (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun inputPermissionGranted ()Ljava/lang/Boolean;
+}
+
+public final class tv/nomercy/player/core/ports/AudioInputRouterKt {
+	public static final fun audioInput (Ltv/nomercy/player/core/ports/Platform;)Ltv/nomercy/player/core/ports/AudioInputRouter;
+	public static final fun captureAudio (Ltv/nomercy/player/core/ports/AudioInputRouter;Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;
+}
+
 public abstract interface class tv/nomercy/player/core/ports/AudioLoopbackCapture {
 	public abstract fun start (IILkotlin/jvm/functions/Function2;)Z
 	public abstract fun stop ()V
@@ -10693,6 +10706,11 @@ public final class tv/nomercy/player/core/ports/LoggerOptions {
 	public final fun getPrefix ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class tv/nomercy/player/core/ports/MainAudioPickKt {
+	public static final fun matchAudioTrack (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;I)Ltv/nomercy/player/core/ports/AudioTrack;
+	public static synthetic fun matchAudioTrack$default (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ltv/nomercy/player/core/ports/AudioTrack;
 }
 
 public abstract interface class tv/nomercy/player/core/ports/MediaBackend {

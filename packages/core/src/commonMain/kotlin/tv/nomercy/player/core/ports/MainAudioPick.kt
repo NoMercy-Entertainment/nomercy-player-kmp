@@ -8,6 +8,33 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.media.sameLanguageTag
+
+public fun matchAudioTrack(
+	tracks: List<AudioTrack>,
+	language: String,
+	label: String? = null,
+	maxOutputChannels: Int = Int.MAX_VALUE,
+): AudioTrack? {
+	val matches = tracks.filter { it.candidate?.playable != false && sameLanguageTag(it.language, language) }
+	val explicit = matches.singleOrNull { it.label == label && it.label.isNotBlank() }
+	if (explicit != null) return explicit
+	val candidates =
+		matches.map { track ->
+			track.candidate?.copy(language = language)
+				?: AudioPickCandidate(
+					language = language,
+					label = track.label,
+					isDefault = track.default == true,
+					isCommentaryRole = false,
+					channels = track.channels,
+					decodesNatively = false,
+					isUnmixedLossless = track.isLossless,
+				)
+		}
+	return MainAudioPick.pick(candidates, 0, maxOutputChannels)?.let(matches::get)
+}
+
 // One audio track as the pick sees it: values only, so the rule is provable
 // without an engine.
 internal data class AudioPickCandidate(

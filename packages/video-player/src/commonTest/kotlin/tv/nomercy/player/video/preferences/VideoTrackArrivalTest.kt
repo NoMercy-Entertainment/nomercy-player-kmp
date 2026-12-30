@@ -9,16 +9,73 @@
 package tv.nomercy.player.video.preferences
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.controllers.InMemoryStorage
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemChange
 import tv.nomercy.player.core.events.SubtitlesPayload
 import tv.nomercy.player.core.events.TimeUpdate
+import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.testing.FakeVideoBackend
 import tv.nomercy.player.video.AudioTracksChange
 import tv.nomercy.player.video.VideoEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class VideoTrackArrivalTest : VideoPreferencesScene() {
+	@Test
+	fun aFreshPlayerRequestsTheSavedLanguageOnItsFirstLoad() =
+		runTest {
+			val storage = InMemoryStorage()
+			val first = rig(storage = storage)
+			first.backend.audio = listOf(audioDutch, audioEnglish)
+			first.player.audioTrack(audioEnglish)
+			first.plugin.awaitWrites()
+			first.player.dispose()
+
+			val requests = mutableListOf<String?>()
+			val backend =
+				object : FakeVideoBackend() {
+					override suspend fun load(
+						url: String,
+						opts: LoadOptions,
+					) {
+						requests += opts.preferredAudioLanguage
+						super.load(url, opts)
+					}
+				}
+			backend.audio = listOf(audioEnglish, audioDutch)
+			val reopened = rig(storage = storage, backend = backend)
+			try {
+				reopened.player.play()
+				assertEquals(listOf<String?>("eng"), requests)
+			} finally {
+				reopened.player.dispose()
+			}
+		}
+
+	@Test
+	fun mainLosslessAudioWinsUntilTheViewerChoosesDescription() =
+		runTest {
+			val rig = rig()
+			val description = audioEnglish.copy(id = "description", label = "Audio Description")
+			val main = audioEnglish.copy(id = "main", label = "Main", codec = "flac")
+			val commentary = audioEnglish.copy(id = "comment", label = "Commentary", channels = 8)
+			rig.backend.audio = listOf(commentary, description, audioEnglish, main)
+			try {
+				rig.plugin.rememberAudioLanguage("eng")
+				rig.plugin.restore()
+				assertEquals(main, rig.player.audioTrack())
+				rig.player.audioTrack(description)
+				rig.plugin.awaitWrites()
+				rig.backend.audio = rig.backend.audio.reversed()
+				rig.backend.chosenAudio = main
+				rig.plugin.restore()
+				assertEquals(description, rig.player.audioTrack())
+			} finally {
+				rig.player.dispose()
+			}
+		}
+
 	@Test
 	fun aTrackListThatArrivesAfterMediaReadyStillGetsTheSavedLanguage() =
 		runTest {
@@ -136,6 +193,30 @@ internal class VideoTrackArrivalTest : VideoPreferencesScene() {
 				rig.player.audioTrack()?.language,
 				"the viewer's own pick was dropped as the engine's default",
 			)
+		}
+
+	@Test
+	fun theNextEpisodeRestoresBothManualChoicesAcrossReorderedLists() =
+		runTest {
+			val rig = rig()
+			try {
+				rig.backend.audio = listOf(audioJapanese, audioEnglish)
+				rig.backend.subtitleTracks = listOf(english, dutch)
+				rig.player.audioTrack(audioEnglish)
+				rig.player.subtitle(dutch)
+				rig.plugin.awaitWrites()
+				rig.player.emit(CoreEvents.Item, ItemChange(rig.player.item(), rig.player.index()))
+				rig.backend.audio = listOf(audioEnglish, audioJapanese)
+				rig.backend.subtitleTracks = listOf(dutch, english)
+				rig.backend.chosenAudio = audioJapanese
+				rig.backend.chosenSubtitle = english
+				rig.player.emit(CoreEvents.MediaReady, Unit)
+				rig.plugin.awaitWrites()
+				assertEquals(audioEnglish, rig.player.audioTrack())
+				assertEquals(dutch, rig.player.subtitle())
+			} finally {
+				rig.player.dispose()
+			}
 		}
 
 	@Test

@@ -8,6 +8,10 @@
 
 package tv.nomercy.player.core.plugins.audio
 
+import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.player.CastState
+import tv.nomercy.player.core.player.PlayState
+
 // One player making sound in this process at a time.
 //
 // [AudioFocusPlugin] answers the OS asking this app to stop; this answers a
@@ -23,6 +27,17 @@ package tv.nomercy.player.core.plugins.audio
 // invariant permits two live sessions." A singleton is the one shape that
 // invariant can hold across two hosts that otherwise share nothing.
 public object ProcessPlaybackOwner {
+	/** Read at each key press. Null leaves the key with the system. */
+	public fun volumeKeyTarget(
+		local: ComposedPlayer,
+		remote: ComposedPlayer?,
+		otherAudioPlaying: Boolean = false,
+	): ComposedPlayer? {
+		if (otherAudioPlaying) return null
+		if (local.playState() == PlayState.PLAYING && local.castState() != CastState.CONNECTED) return local
+		return remote?.takeIf { it.castState() == CastState.CONNECTED && it.item() != null }
+	}
+
 	// The current holder's own way to stop. Reassigned rather than queued —
 	// there is only ever one owner, never a waiting line, because a second
 	// claim always means "something new is about to make sound now."

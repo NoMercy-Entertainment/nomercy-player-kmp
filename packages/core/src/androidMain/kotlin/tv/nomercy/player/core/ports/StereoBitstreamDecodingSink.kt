@@ -20,11 +20,15 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink
 @OptIn(UnstableApi::class)
 internal class StereoBitstreamDecodingSink(
 	sink: AudioSink,
+	private val route: PassthroughRoute = PassthroughRoute(),
 ) : ForwardingAudioSink(sink) {
-	override fun supportsFormat(format: Format): Boolean = !isStereoBitstream(format) && super.supportsFormat(format)
+	private fun decode(format: Format): Boolean =
+		isStereoBitstream(format) || (route.refused && format.sampleMimeType != MimeTypes.AUDIO_RAW)
+
+	override fun supportsFormat(format: Format): Boolean = !decode(format) && super.supportsFormat(format)
 
 	override fun getFormatSupport(format: Format): Int =
-		if (isStereoBitstream(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
+		if (decode(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
 
 	internal companion object {
 		val ENCODED: Set<String> =
@@ -36,5 +40,20 @@ internal class StereoBitstreamDecodingSink(
 			)
 
 		fun isStereoBitstream(format: Format): Boolean = format.sampleMimeType in ENCODED && format.channelCount in 1..2
+	}
+}
+
+internal class PassthroughRoute {
+	@Volatile var refused: Boolean = false
+		private set
+
+	fun refuse(): Boolean {
+		if (refused) return false
+		refused = true
+		return true
+	}
+
+	fun changed() {
+		refused = false
 	}
 }

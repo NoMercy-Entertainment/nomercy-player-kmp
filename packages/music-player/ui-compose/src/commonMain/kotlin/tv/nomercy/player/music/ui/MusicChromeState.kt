@@ -46,7 +46,7 @@ public data class MusicChromeState(
 	// rather than a division by zero, which is every stream whose length is not
 	// known yet.
 	public val progress: Float
-		get() = if (durationSeconds <= 0.0) 0f else (timeSeconds / durationSeconds).coerceIn(0.0, 1.0).toFloat()
+		get() = fractionOf(timeSeconds, durationSeconds)
 
 	public val hasNext: Boolean get() = queueIndex < queueSize - 1
 

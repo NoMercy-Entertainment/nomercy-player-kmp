@@ -62,6 +62,21 @@ class StereoBitstreamDecodingSinkTest {
 	}
 
 	@Test
+	fun aSilentRouteForcesDecodingUntilTheRouteChanges() {
+		val route = PassthroughRoute()
+		val output = StereoBitstreamDecodingSink(sayYes, route)
+		val encoded = audio(MimeTypes.AUDIO_E_AC3, 6)
+		assertTrue(output.supportsFormat(encoded))
+		assertTrue(route.refuse())
+		assertFalse(route.refuse())
+		assertFalse(output.supportsFormat(encoded))
+		assertEquals(AudioSink.SINK_FORMAT_UNSUPPORTED, output.getFormatSupport(encoded))
+		assertTrue(output.supportsFormat(audio(MimeTypes.AUDIO_RAW, 2)))
+		route.changed()
+		assertTrue(output.supportsFormat(encoded))
+	}
+
+	@Test
 	fun surround_bitstream_still_passes_through() {
 		val ddp51 = audio(MimeTypes.AUDIO_E_AC3, 6)
 		assertTrue(sink.supportsFormat(ddp51))

@@ -26,6 +26,12 @@ final class MusicScrubberTests: XCTestCase {
         return subject
     }
 
+    func testOnlyPositiveInfinityShowsLive() {
+        XCTAssertEqual(MusicScrubberModel(player: player(duration: .infinity)).durationLabel, "Live")
+        XCTAssertEqual(MusicScrubberModel(player: player(duration: 50)).durationLabel, "0:50")
+        XCTAssertEqual(MusicScrubberModel(player: player(duration: 0)).durationLabel, "0:00")
+    }
+
     func testTheFigureFollowsTheDragAndTheTrackDoesNot() {
         let subject = player()
         let model = MusicScrubberModel(player: subject)

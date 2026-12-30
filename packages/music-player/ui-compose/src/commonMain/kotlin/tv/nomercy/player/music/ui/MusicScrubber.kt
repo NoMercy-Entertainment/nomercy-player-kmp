@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+public val LocalMusicLiveLabel: ProvidableCompositionLocal<String> = staticCompositionLocalOf { LIVE_LABEL }
 
 // Dragging along the track, in the full player where there is room for it.
 //
@@ -49,7 +53,7 @@ public fun MusicScrubber(
 	commands: MusicCommands,
 	modifier: Modifier = Modifier,
 ) {
-	var dragSeconds: Double? by remember { mutableStateOf(null) }
+	var dragSeconds: Double? by remember(state.durationSeconds) { mutableStateOf(null) }
 	var width: Float by remember { mutableStateOf(1f) }
 
 	val shownSeconds: Double = dragSeconds ?: state.timeSeconds
@@ -69,7 +73,7 @@ public fun MusicScrubber(
 						width = size.width.toFloat().coerceAtLeast(1f)
 
 						val moveTo: (Float) -> Unit = { x ->
-							dragSeconds = secondsAt(x, width, state.durationSeconds)
+							if (state.durationSeconds.isFinite()) dragSeconds = secondsAt(x, width, state.durationSeconds)
 						}
 
 						detectDragGestures(
@@ -90,7 +94,7 @@ public fun MusicScrubber(
 			ScrubberLine(shownFraction)
 		}
 
-		Times(shownSeconds, state.durationSeconds)
+		Times(shownSeconds, state.durationLabel(LocalMusicLiveLabel.current))
 	}
 }
 
@@ -114,7 +118,7 @@ private fun ScrubberLine(fraction: Float) {
 @Composable
 private fun Times(
 	shownSeconds: Double,
-	durationSeconds: Double,
+	durationLabel: String,
 ) {
 	Row(
 		modifier = Modifier.fillMaxWidth(),
@@ -126,7 +130,7 @@ private fun Times(
 			modifier = Modifier.testTag(ELAPSED_TAG),
 		)
 		BasicText(
-			text = formatTime(durationSeconds),
+			text = durationLabel,
 			style = TextStyle(color = Color.White, fontSize = TIME_SIZE),
 		)
 	}
@@ -146,10 +150,14 @@ internal fun secondsAt(
 	return (x / width).toDouble().coerceIn(0.0, 1.0) * durationSeconds
 }
 
-private fun fractionOf(
+internal fun fractionOf(
 	seconds: Double,
 	duration: Double,
-): Float = if (duration <= 0.0) 0f else (seconds / duration).coerceIn(0.0, 1.0).toFloat()
+): Float {
+	if (!seconds.isFinite() || !duration.isFinite()) return 0f
+	if (duration <= 0.0) return 0f
+	return (seconds / duration).coerceIn(0.0, 1.0).toFloat()
+}
 
 internal const val SCRUBBER_TAG = "nm-music-scrubber"
 internal const val SCRUBBER_FILL_TAG = "nm-music-scrubber-fill"

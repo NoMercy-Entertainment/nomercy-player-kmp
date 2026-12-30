@@ -27,6 +27,23 @@ class MainAudioPickTest {
 	): AudioPickCandidate? = MainAudioPick.pick(list, current, max)?.let(list::get)
 
 	@Test
+	fun savedLanguageUsesTheEngineRoleSupportAndOutputLimit() {
+		val tracks =
+			listOf(
+				description.copy(label = "English", isCommentaryRole = true),
+				stereoAac.copy(playable = false),
+				surroundEac3.copy(decodesNatively = false),
+				stereoAac.copy(isDefault = false, label = "Stereo"),
+			).mapIndexed { index, candidate ->
+				AudioTrack(index.toString(), candidate.language, candidate.label, candidate.channels)
+					.withCandidate(candidate)
+			}
+		assertEquals(tracks.last(), matchAudioTrack(tracks, "en", maxOutputChannels = 2))
+		assertEquals(tracks[2], matchAudioTrack(tracks, "en", maxOutputChannels = 6))
+		assertEquals(tracks.first(), matchAudioTrack(tracks, "en", label = "English"))
+	}
+
+	@Test
 	fun aCommentaryOrDescriptionTrackIsNeverPickedWhileAMainTrackExists() {
 		val shuffled = listOf(commentary, description, surroundEac3, stereoAac)
 		val byRole = listOf(commentary.copy(label = "English", isCommentaryRole = true), stereoAac)

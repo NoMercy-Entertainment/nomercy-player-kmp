@@ -23,9 +23,11 @@ public final class MusicScrubberModel<Player: MusicChromePlayer>: ObservableObje
     @Published public private(set) var dragSeconds: Double?
 
     private let player: Player
+    private let strings: MusicStrings
 
-    public init(player: Player) {
+    public init(player: Player, strings: MusicStrings = MusicStrings()) {
         self.player = player
+        self.strings = strings
     }
 
     /// Where along the track a horizontal position falls.
@@ -34,7 +36,7 @@ public final class MusicScrubberModel<Player: MusicChromePlayer>: ObservableObje
     /// position outside it and an unclamped answer is a seek past the end or
     /// before the start.
     public func dragMoved(toX x: Double, width: Double) {
-        guard player.durationSeconds > 0, width > 0 else { return }
+        guard player.durationSeconds.isFinite, player.durationSeconds > 0, width > 0 else { return }
 
         dragSeconds = min(1, max(0, x / width)) * player.durationSeconds
     }
@@ -55,6 +57,10 @@ public final class MusicScrubberModel<Player: MusicChromePlayer>: ObservableObje
 
     public var shownSeconds: Double {
         dragSeconds ?? player.positionSeconds
+    }
+
+    var durationLabel: String {
+        player.durationSeconds == .infinity ? strings.live : formatTime(player.durationSeconds)
     }
 
     public var fraction: Double {
@@ -78,9 +84,9 @@ public struct MusicScrubber<Player: MusicChromePlayer>: View {
     @StateObject private var model: MusicScrubberModel<Player>
 
     @MainActor
-    public init(player: Player) {
+    public init(player: Player, strings: MusicStrings = MusicStrings()) {
         self.player = player
-        _model = StateObject(wrappedValue: MusicScrubberModel(player: player))
+        _model = StateObject(wrappedValue: MusicScrubberModel(player: player, strings: strings))
     }
 
     public var body: some View {
@@ -115,7 +121,7 @@ public struct MusicScrubber<Player: MusicChromePlayer>: View {
             HStack {
                 Text(formatTime(model.shownSeconds))
                 Spacer()
-                Text(formatTime(player.durationSeconds))
+                Text(model.durationLabel)
             }
             .font(.caption)
             .foregroundColor(.white)

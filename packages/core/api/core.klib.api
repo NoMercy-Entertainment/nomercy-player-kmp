@@ -2091,6 +2091,12 @@ abstract interface tv.nomercy.player.core.ports/AudioFocusPort { // tv.nomercy.p
     open fun watchOutputRemoved(kotlin/Function0<kotlin/Unit>): tv.nomercy.player.core.events/Subscription // tv.nomercy.player.core.ports/AudioFocusPort.watchOutputRemoved|watchOutputRemoved(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
+abstract interface tv.nomercy.player.core.ports/AudioInputRouter { // tv.nomercy.player.core.ports/AudioInputRouter|null[0]
+    abstract fun audioInputs(): kotlin.collections/Map<kotlin/String, kotlin/String> // tv.nomercy.player.core.ports/AudioInputRouter.audioInputs|audioInputs(){}[0]
+    abstract fun captureAudio(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/ShortArray> // tv.nomercy.player.core.ports/AudioInputRouter.captureAudio|captureAudio(kotlin.String){}[0]
+    abstract fun inputPermissionGranted(): kotlin/Boolean? // tv.nomercy.player.core.ports/AudioInputRouter.inputPermissionGranted|inputPermissionGranted(){}[0]
+}
+
 abstract interface tv.nomercy.player.core.ports/AudioOutputRouter { // tv.nomercy.player.core.ports/AudioOutputRouter|null[0]
     abstract suspend fun current(): tv.nomercy.player.core.ports/AudioOutput? // tv.nomercy.player.core.ports/AudioOutputRouter.current|current(){}[0]
     abstract suspend fun outputs(): kotlin.collections/List<tv.nomercy.player.core.ports/AudioOutput> // tv.nomercy.player.core.ports/AudioOutputRouter.outputs|outputs(){}[0]
@@ -12887,6 +12893,7 @@ final object tv.nomercy.player.core.plugins.audio/MixerEvents { // tv.nomercy.pl
 final object tv.nomercy.player.core.plugins.audio/ProcessPlaybackOwner { // tv.nomercy.player.core.plugins.audio/ProcessPlaybackOwner|null[0]
     final fun claim(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.plugins.audio/ProcessPlaybackOwner.claim|claim(kotlin.Function0<kotlin.Unit>){}[0]
     final fun release(kotlin/Function0<kotlin/Unit>) // tv.nomercy.player.core.plugins.audio/ProcessPlaybackOwner.release|release(kotlin.Function0<kotlin.Unit>){}[0]
+    final fun volumeKeyTarget(tv.nomercy.player.core.controllers/ComposedPlayer, tv.nomercy.player.core.controllers/ComposedPlayer?, kotlin/Boolean = ...): tv.nomercy.player.core.controllers/ComposedPlayer? // tv.nomercy.player.core.plugins.audio/ProcessPlaybackOwner.volumeKeyTarget|volumeKeyTarget(tv.nomercy.player.core.controllers.ComposedPlayer;tv.nomercy.player.core.controllers.ComposedPlayer?;kotlin.Boolean){}[0]
 }
 
 final object tv.nomercy.player.core.plugins.audio/VisualizationErrorCodes { // tv.nomercy.player.core.plugins.audio/VisualizationErrorCodes|null[0]
@@ -13323,8 +13330,10 @@ final fun (tv.nomercy.player.core.controllers/ComposedPlayer).tv.nomercy.player.
 final fun (tv.nomercy.player.core.input/PlayerKey).tv.nomercy.player.core.input/asCombo(): tv.nomercy.player.core.input/KeyCombo // tv.nomercy.player.core.input/asCombo|asCombo@tv.nomercy.player.core.input.PlayerKey(){}[0]
 final fun (tv.nomercy.player.core.player/MutationGuards).tv.nomercy.player.core.player/guards(kotlin/String): kotlin/Boolean // tv.nomercy.player.core.player/guards|guards@tv.nomercy.player.core.player.MutationGuards(kotlin.String){}[0]
 final fun (tv.nomercy.player.core.plugin/PluginAdvisory).tv.nomercy.player.core.plugin/matches(kotlin/String, tv.nomercy.player.core.player/PlayerPhase, kotlin.collections/List<kotlin/String>): kotlin/Boolean // tv.nomercy.player.core.plugin/matches|matches@tv.nomercy.player.core.plugin.PluginAdvisory(kotlin.String;tv.nomercy.player.core.player.PlayerPhase;kotlin.collections.List<kotlin.String>){}[0]
+final fun (tv.nomercy.player.core.ports/AudioInputRouter).tv.nomercy.player.core.ports/captureAudio(kotlinx.coroutines.flow/Flow<kotlin/String?>): kotlinx.coroutines.flow/Flow<kotlin/ShortArray> // tv.nomercy.player.core.ports/captureAudio|captureAudio@tv.nomercy.player.core.ports.AudioInputRouter(kotlinx.coroutines.flow.Flow<kotlin.String?>){}[0]
 final fun (tv.nomercy.player.core.ports/CueParserRegistry).tv.nomercy.player.core.cues/registerBuiltIns(): tv.nomercy.player.core.ports/CueParserRegistry // tv.nomercy.player.core.cues/registerBuiltIns|registerBuiltIns@tv.nomercy.player.core.ports.CueParserRegistry(){}[0]
 final fun (tv.nomercy.player.core.ports/EngineFailure).tv.nomercy.player.core.ports/marked(kotlin/Boolean, kotlin.ranges/ClosedFloatingPointRange<kotlin/Double>?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.ports/marked|marked@tv.nomercy.player.core.ports.EngineFailure(kotlin.Boolean;kotlin.ranges.ClosedFloatingPointRange<kotlin.Double>?){}[0]
+final fun (tv.nomercy.player.core.ports/Platform).tv.nomercy.player.core.ports/audioInput(): tv.nomercy.player.core.ports/AudioInputRouter? // tv.nomercy.player.core.ports/audioInput|audioInput@tv.nomercy.player.core.ports.Platform(){}[0]
 final fun (tv.nomercy.player.core.ports/RetryConfig).tv.nomercy.player.core.ports/delayMs(kotlin/Int): kotlin/Long // tv.nomercy.player.core.ports/delayMs|delayMs@tv.nomercy.player.core.ports.RetryConfig(kotlin.Int){}[0]
 final fun <#A: kotlin/Any?> tv.nomercy.player.core.plugin/pluginEventKey(tv.nomercy.player.core.plugin/PluginManifest, kotlin/String): tv.nomercy.player.core.events/EventKey<#A> // tv.nomercy.player.core.plugin/pluginEventKey|pluginEventKey(tv.nomercy.player.core.plugin.PluginManifest;kotlin.String){0§<kotlin.Any?>}[0]
 final fun tv.nomercy.player.core.controllers/failureKindOf(kotlin/String?): tv.nomercy.player.core.controllers/FailureKind // tv.nomercy.player.core.controllers/failureKindOf|failureKindOf(kotlin.String?){}[0]
@@ -13382,6 +13391,7 @@ final fun tv.nomercy.player.core.ports/defaultVisibilityMonitor(): tv.nomercy.pl
 final fun tv.nomercy.player.core.ports/displayLanguage(kotlin/String): kotlin/String // tv.nomercy.player.core.ports/displayLanguage|displayLanguage(kotlin.String){}[0]
 final fun tv.nomercy.player.core.ports/hdrDecision(kotlin.collections/List<tv.nomercy.player.core.ports/QualityLevel>, kotlin/Boolean, kotlin/Boolean, tv.nomercy.player.core.ports/HdrOnSdrFallback = ...): tv.nomercy.player.core.ports/HdrDecision // tv.nomercy.player.core.ports/hdrDecision|hdrDecision(kotlin.collections.List<tv.nomercy.player.core.ports.QualityLevel>;kotlin.Boolean;kotlin.Boolean;tv.nomercy.player.core.ports.HdrOnSdrFallback){}[0]
 final fun tv.nomercy.player.core.ports/labelsNeedQualifier(kotlin.collections/List<kotlin/String>): kotlin/Boolean // tv.nomercy.player.core.ports/labelsNeedQualifier|labelsNeedQualifier(kotlin.collections.List<kotlin.String>){}[0]
+final fun tv.nomercy.player.core.ports/matchAudioTrack(kotlin.collections/List<tv.nomercy.player.core.ports/AudioTrack>, kotlin/String, kotlin/String? = ..., kotlin/Int = ...): tv.nomercy.player.core.ports/AudioTrack? // tv.nomercy.player.core.ports/matchAudioTrack|matchAudioTrack(kotlin.collections.List<tv.nomercy.player.core.ports.AudioTrack>;kotlin.String;kotlin.String?;kotlin.Int){}[0]
 final fun tv.nomercy.player.core.ports/resolveSubtitleLabel(kotlin/String?, kotlin/String?): kotlin/String // tv.nomercy.player.core.ports/resolveSubtitleLabel|resolveSubtitleLabel(kotlin.String?;kotlin.String?){}[0]
 final fun tv.nomercy.player.core.ports/scriptedEngineFailure(kotlin/String, kotlin/Int, tv.nomercy.player.core.device/ReasonCode, tv.nomercy.player.core.device/Part?): tv.nomercy.player.core.ports/EngineFailure // tv.nomercy.player.core.ports/scriptedEngineFailure|scriptedEngineFailure(kotlin.String;kotlin.Int;tv.nomercy.player.core.device.ReasonCode;tv.nomercy.player.core.device.Part?){}[0]
 final fun tv.nomercy.player.core.ports/subtitleKindOf(kotlin/String?): kotlin/String? // tv.nomercy.player.core.ports/subtitleKindOf|subtitleKindOf(kotlin.String?){}[0]

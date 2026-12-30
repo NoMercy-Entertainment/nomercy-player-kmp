@@ -8,6 +8,11 @@
 
 package tv.nomercy.player.music.ui
 
+internal fun MusicChromeState.durationLabel(live: String = LIVE_LABEL): String =
+	if (durationSeconds == Double.POSITIVE_INFINITY) live else formatTime(durationSeconds)
+
+internal const val LIVE_LABEL = "Live"
+
 // A position, as a clock reads it.
 //
 // Hours only when there are any. A three-minute song written 0:03:12 makes a

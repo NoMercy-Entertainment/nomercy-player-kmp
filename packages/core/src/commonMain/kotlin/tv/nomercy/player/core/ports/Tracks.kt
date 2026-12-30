@@ -64,6 +64,11 @@ public data class AudioTrack(
 
 	internal fun withDefault(isDefault: Boolean): AudioTrack = apply { default = isDefault }
 
+	internal var candidate: AudioPickCandidate? = null
+		private set
+
+	internal fun withCandidate(value: AudioPickCandidate): AudioTrack = apply { candidate = value }
+
 	/** The same question the pick of the main track asks, so a chip never says otherwise. */
 	public val isLossless: Boolean get() = isLosslessCodec(codec)
 }

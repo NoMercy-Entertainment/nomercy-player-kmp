@@ -138,7 +138,7 @@ public struct NMMusicPlayerView<Player: MusicChromePlayer>: View {
 
             heading
 
-            MusicScrubber(player: player)
+            MusicScrubber(player: player, strings: strings)
 
             transport
 

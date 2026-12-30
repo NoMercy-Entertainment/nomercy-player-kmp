@@ -24,6 +24,37 @@ import kotlin.test.assertTrue
 // shuffle. The active device's engine has to follow it, or a mute pressed on
 // another phone changes the pill and leaves the room playing.
 class MusicConnectMuteStateTest {
+	@Test
+	fun repeatedLevelsAndOlderFramesCannotResetTheHardware() =
+		runTest {
+			val backend = TwoTrackBackend()
+			val channel = FakeMusicConnectChannel(deviceId = "dev-a")
+			val player = NMMusicPlayer(backend, backend)
+			val writes = mutableListOf<Int>()
+			val plugin =
+				object : MusicConnectPlugin(player, channel, eager()) {
+					override suspend fun applyOwnVolume(percent: Int) {
+						writes += percent
+					}
+				}
+			player.setup()
+			player.addPlugin(plugin)
+			testScheduler.runCurrent()
+			val rig = Rig(player, channel)
+			val initial = frame(1, "dev-a", false).copy(deviceVolumes = mapOf("dev-a" to 35))
+			try {
+				send(rig, initial)
+				send(rig, initial.copy(seq = 3))
+				send(rig, initial.copy(seq = 2, deviceVolumes = mapOf("dev-a" to 80)))
+				assertEquals(listOf(35), writes)
+				send(rig, initial.copy(seq = 4, deviceId = "dev-b"))
+				send(rig, initial.copy(seq = 5, deviceId = "dev-b"))
+				assertEquals(listOf(35, 35), writes)
+			} finally {
+				player.dispose()
+			}
+		}
+
 	private class Rig(
 		val player: NMMusicPlayer,
 		val channel: FakeMusicConnectChannel,

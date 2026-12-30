@@ -11,6 +11,7 @@ package tv.nomercy.player.video
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.SubtitleTrack
+import tv.nomercy.player.core.ports.matchAudioTrack
 
 internal class TrackDefaults(
 	private val player: NMVideoPlayer,
@@ -32,8 +33,8 @@ internal class TrackDefaults(
 		val preferred: String? = context.engineItem?.let(context.preferredAudioLanguageFor)
 		val wanted: String = preferred ?: config.defaultAudioLanguage ?: return
 		val tracks: List<AudioTrack> = player.audioTracks()
-		val index: Int = matchLanguage(tracks.map { it.language }, wanted) ?: return
-		if (tracks[index].id != player.audioTrack()?.id) player.audioTrack(tracks[index])
+		val track = matchAudioTrack(tracks, wanted) ?: return
+		if (track.id != player.audioTrack()?.id) player.audioTrack(track)
 	}
 
 	suspend fun followAudio() {
