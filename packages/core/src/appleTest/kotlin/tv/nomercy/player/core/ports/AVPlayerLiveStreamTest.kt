@@ -73,20 +73,46 @@ class AVPlayerLiveStreamTest {
 			assertEquals(emptyList(), said)
 		}
 
+	// live/window-replaced
 	@Test
-	fun aDecodeErrorOnALiveStreamPlaysOn() =
-		playing("open.m3u8") { engine, _ ->
+	fun aDecodeErrorAfterTheWholeWindowExpiresPlaysTheReplacementLive() =
+		broadcast { engine, window ->
 			var played = 0
 			engine.on(CanonicalBackendEvent.PLAY) { played += 1 }
-			assertTrue(within(PATIENCE) { engine.isLive() && engine.currentTime() > 0.0 }, "the stream never played")
-
+			window.replace()
 			assertTrue(engine.restartAfterDecodeError(decodeError()))
-
-			val failedAt: Double = engine.currentTime()
-			assertTrue(within(PATIENCE) { engine.currentTime() > failedAt }, "playback did not go on")
+			assertTrue(within(PATIENCE) { window.fetchedNewMedia() && engine.state() == BackendState.PLAYING })
+			val resumed = engine.currentTime()
+			val advancing =
+				within(SETTLE) {
+					val current = engine.currentTime()
+					current > resumed && engine.seekableRanges().any { current in it }
+				}
+			assertTrue(advancing)
 			assertTrue(engine.isLive())
 			assertEquals(1, played)
 		}
+
+	// live/retain-init
+	@Test
+	fun playbackCrossesTheOriginalEndWhenTheRefreshOmitsTheUnchangedMap() =
+		broadcast { engine, window ->
+			val originalEnd = engine.seekableRanges().last().end
+			window.extendWithoutMap()
+			assertTrue(within(PATIENCE) { window.fetchedNewMedia() && engine.currentTime() > originalEnd })
+			assertTrue(engine.isLive())
+		}
+
+	private fun broadcast(check: (AVPlayerVideoBackend, BroadcastWindow) -> Unit) {
+		val window = BroadcastWindow()
+		withQualityServer(QualityLine.FAST, window) { url ->
+			playing(url) { engine, _ ->
+				assertTrue(within(PATIENCE) { engine.isLive() && engine.currentTime() > 0.0 })
+				assertTrue(within(SETTLE) { engine.seekableRanges().isNotEmpty() })
+				check(engine, window)
+			}
+		}
+	}
 
 	@Test
 	fun aDecodeErrorOnAFilmStands() =
@@ -102,7 +128,7 @@ class AVPlayerLiveStreamTest {
 		playlist: String,
 		body: (AVPlayerVideoBackend, List<Boolean>) -> Unit,
 	) {
-		val url = "$SERVER/$playlist"
+		val url = if (playlist.startsWith("http://")) playlist else "$SERVER/$playlist"
 		val probe = NSURL(string = "$SERVER/vod.m3u8")
 		assertTrue(within(SETTLE) { NSData.dataWithContentsOfURL(probe) != null }, "nothing serves $url")
 		AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, null)

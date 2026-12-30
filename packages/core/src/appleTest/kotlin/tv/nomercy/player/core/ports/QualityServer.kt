@@ -56,6 +56,7 @@ private const val REQUEST_TIMEOUT_MS = 30_000L
 @OptIn(ExperimentalForeignApi::class)
 internal fun withQualityServer(
 	line: QualityLine,
+	broadcast: BroadcastWindow? = null,
 	play: (String) -> Unit,
 ) {
 	val samples = runBlocking { readApplePlaylist("http://127.0.0.1:8787/ladder.txt", emptyMap()) }
@@ -65,9 +66,10 @@ internal fun withQualityServer(
 	try {
 		val port = listenOnLoopback(listener)
 		runBlocking {
-			val server = launch(Dispatchers.Default) { QualityServer(title, QualityThrottle(line)).serve(listener) }
+			val server = launch(Dispatchers.Default) { QualityServer(title, QualityThrottle(line), broadcast).serve(listener) }
 			try {
-				play("http://127.0.0.1:$port/master.m3u8")
+				val path = if (broadcast == null) "master.m3u8" else "$LOW/index.m3u8"
+				play("http://127.0.0.1:$port/$path")
 			} finally {
 				server.cancelAndJoin()
 			}
@@ -99,6 +101,7 @@ private fun listenOnLoopback(listener: Int): Int =
 private class QualityServer(
 	private val title: QualityTitle,
 	private val throttle: QualityThrottle,
+	private val broadcast: BroadcastWindow?,
 ) {
 	suspend fun serve(listener: Int) =
 		coroutineScope {
@@ -125,7 +128,8 @@ private class QualityServer(
 	private suspend fun transfer(client: Int) {
 		val request = readRequest(client) ?: return
 		val path = request.substringAfter(' ').substringBefore(' ').substringBefore('?')
-		val response = title.serve(path)
+		val original = title.serve(path)
+		val response = if (broadcast != null && original != null) broadcast.serve(original) else original
 		if (!write(client, header(response).encodeToByteArray(), null)) return
 		if (response != null && request.startsWith("GET ")) write(client, response.bytes, response.piece)
 	}
