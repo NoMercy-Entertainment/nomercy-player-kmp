@@ -27,6 +27,7 @@ than any other during this campaign, and it is not covered below.
 
 ### Fixed
 
+- Pausing hides the waiting circle until you resume, but keeps it visible while a title opens.
 - The event inspector no longer forces a layout while Compose is updating the list, which could crash the player.
 - `beforeLoad` now includes the saved start position that the engine will use.
 - Subtitle and chapter parsers skip cues with infinite or undefined timestamps.

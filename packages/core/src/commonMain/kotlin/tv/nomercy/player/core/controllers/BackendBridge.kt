@@ -451,21 +451,6 @@ public class BackendBridge(
 
 		listen(backend, CanonicalBackendEvent.STALLED) { announceStalled() }
 
-		// Announced, like every other handler here. Setting the field alone
-		// left the clear invisible: nothing recomputes the snapshot for a value
-		// nobody emits, so a player that finished buffering while paused went on
-		// reporting LOADING until some unrelated event moved the state.
-		// A paused player is not waiting for data, it is waiting for the viewer.
-		//
-		// Media3 announces WAITING for a seek it services while paused and then
-		// never reaches CAN_PLAY, because it is never going to start — so the
-		// stall announced on the way in had nothing to clear it, and the chrome
-		// went on saying "buffering" over a still frame for as long as the
-		// viewer left it there. Pausing settles it.
-		listen(backend, CanonicalBackendEvent.PAUSE) {
-			ctx.bufferState = BufferState.IDLE
-		}
-
 		listen(backend, CanonicalBackendEvent.CAN_PLAY) {
 			announcedCanPlay = true
 			ctx.loadFailureHandler = null
