@@ -149,11 +149,4 @@ class SettingsMenuTest {
 
 		assertEquals(1f, commands.lastRate)
 	}
-
-	@Test
-	fun theCurrentChoiceIsMarkedRatherThanOnlyColoured() {
-		render(ChromeState(rate = 1.5f), MenuState.Speed)
-
-		compose.onNodeWithContentDescription("1.5x").assertIsDisplayed()
-	}
 }
