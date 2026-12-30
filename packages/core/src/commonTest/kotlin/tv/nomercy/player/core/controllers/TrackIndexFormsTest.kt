@@ -53,8 +53,9 @@ class TrackIndexFormsTest {
 			assertEquals("b", byIndex.player.audioTrack()?.id)
 		}
 
+	// subtitles/selection-event
 	@Test
-	fun aSubtitlePickedByPositionIsThePickByObject() =
+	fun pickingASubtitleByPositionOrObjectAnnouncesItsIndex() =
 		runTest {
 			val byObject = Rig()
 			val byIndex = Rig()
@@ -62,6 +63,7 @@ class TrackIndexFormsTest {
 			byObject.player.subtitle(byObject.backend.subtitleTracks[1])
 			byIndex.player.subtitle(1)
 
+			assertEquals(listOf(SubtitlePayload(1.0)), byIndex.heard.filterIsInstance<SubtitlePayload>())
 			assertEquals(byObject.heard, byIndex.heard)
 			assertEquals("t", byIndex.player.subtitle()?.id)
 		}
