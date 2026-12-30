@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** A piece of a finished source that is not there is stepped over, and three in a row end the item. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MissingPieceRecoveryTest {
 	private val backend = FakeMediaBackend()
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
@@ -43,15 +45,36 @@ class MissingPieceRecoveryTest {
 		return player
 	}
 
-	private fun TestScope.lose(
+	private fun reportGap(
 		startSeconds: Double,
 		endSeconds: Double,
 	) {
 		val failure = EngineFailure(MEDIA_ABSENT, httpStatus = 404, ReasonCode.SOURCE_MISSING)
 		failure.lostPiece = LostPiece(startSeconds, endSeconds)
 		backend.fire(CanonicalBackendEvent.ERROR, failure)
+	}
+
+	private fun TestScope.lose(
+		startSeconds: Double,
+		endSeconds: Double,
+	) {
+		reportGap(startSeconds, endSeconds)
 		runCurrent()
 	}
+
+	// seek/override-gap
+	@Test
+	fun aManualSeekSupersedesThePendingJumpOverAMissingPiece() =
+		runTest {
+			val player = loaded()
+			reportGap(20.0, 26.0)
+			assertEquals(MEDIA_ABSENT, warnings.single().code)
+			player.time(45.0)
+			runCurrent()
+
+			assertEquals(45.0, player.time())
+			assertEquals(emptyList(), backend.loadedOptions.drop(1).map { it.startPositionMs })
+		}
 
 	@Test
 	fun aPieceThatIsNotThereIsSteppedOverAndTold() =

@@ -8,7 +8,12 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -59,17 +64,20 @@ class TvSeekContainerTest {
 
 	private val callbacks = Recording()
 	private var committed: Float? = null
-	private var cancelled = 0
+	private var canceled = 0
 
 	private val step = mutableStateOf(10.0)
 
+	private val otherControl = FocusRequester()
+
 	private fun render(atSeconds: Double = START) {
 		compose.setContent {
+			Box(Modifier.focusRequester(otherControl).focusable())
 			TvSeekContainer(
 				state = TvTransportState(true, atSeconds, WHOLE_FILM, seekStep = step.value),
 				callbacks = callbacks,
 				onCommit = { committed = it },
-				onCancel = { cancelled += 1 },
+				onCancel = { canceled += 1 },
 			)
 		}
 	}
@@ -84,6 +92,20 @@ class TvSeekContainerTest {
 			.fetchSemanticsNode()
 			.config[SemanticsProperties.ContentDescription]
 			.first()
+
+	// seek/tv-blur
+	@Test
+	fun leavingTheBarDiscardsTheUnconfirmedJump() {
+		render()
+		press(Key.DirectionRight)
+		assertEquals(ONE_STEP_ON, callbacks.overrides.last())
+		compose.runOnIdle { assertTrue(otherControl.requestFocus()) }
+		compose.runOnIdle {
+			assertEquals(null, committed)
+			assertTrue(callbacks.seeks.isEmpty())
+			assertEquals(1, canceled)
+		}
+	}
 
 	@Test
 	fun changingStepDoesNotResetAnOpenPreview() {
@@ -173,7 +195,7 @@ class TvSeekContainerTest {
 
 		press(Key.Back)
 
-		assertEquals(1, cancelled)
+		assertEquals(1, canceled)
 		assertEquals(null, committed)
 		assertEquals(emptyList(), callbacks.seeks)
 	}

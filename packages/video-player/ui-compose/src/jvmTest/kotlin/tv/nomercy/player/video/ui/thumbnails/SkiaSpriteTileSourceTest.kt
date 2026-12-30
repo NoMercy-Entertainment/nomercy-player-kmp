@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import org.jetbrains.skia.Color
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Paint
@@ -33,6 +34,84 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 // wrong colour means the crop is off by a frame.
 class SkiaSpriteTileSourceTest {
 	private val scope = CoroutineScope(Dispatchers.Unconfined)
+
+	private val downloads = mutableListOf<String>()
+
+	private suspend fun loadSheet(
+		name: String,
+		bytes: ByteArray? = twoTonedSheet(),
+	): PreviewSprite? {
+		val layout =
+			"""
+			WEBVTT
+
+			00:00:00.000 --> 00:00:10.000
+			$name.png#xywh=0,0,$FRAME_EDGE,$FRAME_EDGE
+
+			00:00:10.000 --> 00:00:20.000
+			$name.png#xywh=$FRAME_EDGE,0,$FRAME_EDGE,$FRAME_EDGE
+			""".trimIndent()
+		return loadPreviewSprite(
+			"https://example.com/$name.png",
+			"https://example.com/$name.vtt",
+			SpriteFetchers(
+				bytes = { url ->
+					downloads += url
+					bytes
+				},
+				text = { layout },
+			),
+			scope,
+		)
+	}
+
+	// seek/preview-reuse
+	@Test
+	fun crossingATileBoundaryUsesOneDownload() =
+		runTest {
+			val sprite = assertNotNull(loadSheet("film"))
+			try {
+				assertEquals(ComposeColor.Red, sprite.frameAt(9.9)?.middlePixel())
+				assertEquals(ComposeColor.Blue, sprite.frameAt(10.0)?.middlePixel())
+				assertEquals(listOf("https://example.com/film.png"), downloads)
+			} finally {
+				sprite.release()
+			}
+		}
+
+	// seek/preview-recovery
+	@Test
+	fun aMissingSheetDoesNotPreventTheNextSourceFromShowingPixels() =
+		runTest {
+			assertNull(loadSheet("broken", null))
+			val sprite = assertNotNull(loadSheet("replacement"))
+			try {
+				assertEquals(ComposeColor.Blue, sprite.frameAt(15.0)?.middlePixel())
+			} finally {
+				sprite.release()
+			}
+		}
+
+	// seek/preview-origin
+	@Test
+	fun theFirstTileOfTheNextSheetStartsAtItsOwnOrigin() =
+		runTest {
+			val first = assertNotNull(loadSheet("first"))
+			try {
+				assertEquals(ComposeColor.Blue, first.frameAt(19.9)?.middlePixel())
+			} finally {
+				first.release()
+			}
+			val second = assertNotNull(loadSheet("second", twoTonedSheet(left = GREEN)))
+			try {
+				val frame = assertNotNull(second.frameAt(0.0))
+				assertEquals(FRAME_EDGE, frame.width)
+				assertEquals(FRAME_EDGE, frame.height)
+				assertEquals(ComposeColor.Green, frame.middlePixel())
+			} finally {
+				second.release()
+			}
+		}
 
 	@Test
 	fun eachFrameComesBackWithItsOwnRegionOfTheSheet() {
@@ -95,12 +174,12 @@ class SkiaSpriteTileSourceTest {
 private fun ImageBitmap.middlePixel(): ComposeColor = toPixelMap()[width / 2, height / 2]
 
 // Two frames side by side, one red and one blue, encoded as a real PNG.
-private fun twoTonedSheet(): ByteArray {
+private fun twoTonedSheet(left: Int = RED): ByteArray {
 	val surface: Surface = Surface.makeRasterN32Premul(FRAME_EDGE * 2, FRAME_EDGE)
 
 	surface.canvas.drawRect(
 		Rect.makeXYWH(0f, 0f, FRAME_EDGE.toFloat(), FRAME_EDGE.toFloat()),
-		Paint().apply { color = RED },
+		Paint().apply { color = left },
 	)
 	surface.canvas.drawRect(
 		Rect.makeXYWH(FRAME_EDGE.toFloat(), 0f, FRAME_EDGE.toFloat(), FRAME_EDGE.toFloat()),
@@ -117,6 +196,7 @@ private fun twoTonedSheet(): ByteArray {
 private const val SHEET_URL = "s.png"
 private const val FRAME_EDGE = 32
 private val RED: Int = Color.makeRGB(255, 0, 0)
+private val GREEN: Int = Color.makeRGB(0, 255, 0)
 private val BLUE: Int = Color.makeRGB(0, 0, 255)
 
 private val FRAMES =
