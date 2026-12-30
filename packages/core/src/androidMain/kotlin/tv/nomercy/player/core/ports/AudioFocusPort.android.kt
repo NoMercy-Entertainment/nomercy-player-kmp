@@ -57,6 +57,8 @@ public class AndroidAudioFocusPort(
 		return Subscription { receiver.unregister() }
 	}
 
+	// Two plays can come from two threads: the second waits for Android's answer to the first.
+	@Synchronized
 	override fun request(onChange: (FocusChange) -> Unit): FocusRequestResult {
 		// Already holding a request — every resume (including the one after
 		// an ordinary seek, AudioFocusPlugin.Play calls this unconditionally)
@@ -104,6 +106,7 @@ public class AndroidAudioFocusPort(
 		}
 	}
 
+	@Synchronized
 	override fun abandon() {
 		val built: AudioFocusRequest = current ?: return
 		current = null

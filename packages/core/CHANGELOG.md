@@ -120,6 +120,7 @@
 - Recovery and replay reopen the loaded title even if the queue points elsewhere.
 - After a connection loss, playback resumes at the interrupted position and emits `play` when the engine recovers.
 - `play()` retries a failed open or resumes a failed title where it stopped.
+- Android keeps playing when two `play()` calls come at the same moment.
 - A failure is reported once and reaches the Android lock screen.
 - Live streams can recover from a decode error without ending playback.
 - A decoder error during an outage no longer cuts the connection retry short.
