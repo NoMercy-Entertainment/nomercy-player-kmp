@@ -87,7 +87,7 @@ internal class BitPerfectMixer(
 
 	fun route(device: AudioDeviceInfo?): BitPerfectRoute =
 		BitPerfectRoute(
-			type = OUTPUT_TYPES[device?.type] ?: SoundOutputType.UNKNOWN,
+			type = outputKind(device?.type),
 			taken = device?.let(manager::bitPerfectWays).orEmpty().mapNotNullTo(mutableSetOf()) { it.format.toPcmFormat() },
 			granted = device?.let(::granted),
 		)

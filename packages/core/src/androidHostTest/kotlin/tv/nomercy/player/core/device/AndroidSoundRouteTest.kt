@@ -17,6 +17,7 @@ import android.media.MediaRouter
 import android.media.Spatializer
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -25,10 +26,13 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.shadows.ShadowAudioManager
+import tv.nomercy.player.core.ports.AudioOutputResult
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private fun output(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
 
@@ -66,6 +70,39 @@ class SixChannelSpatializer {
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidSoundRouteTest {
+	@Test
+	@Config(sdk = [34], shadows = [StereoOutput::class])
+	fun aPreferenceDoesNotClaimTheRouteBeforeTheTrackMoves() =
+		runTest {
+			val wired = output(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+			shadowOf(manager).setOutputDevices(listOf(wired))
+			var preferred: AudioDeviceInfo? = null
+			var playing: AudioDeviceInfo? = null
+			val router =
+				AndroidAudioRouter(context, { playing }) { device ->
+					preferred = device
+					AudioOutputResult.ACCEPTED
+				}
+			val destination = router.outputs().single()
+			assertEquals(SoundOutputType.HEADPHONES, destination.kind)
+			assertTrue(router.select(destination.id))
+			assertEquals(wired, preferred)
+			assertNull(router.current())
+			playing = wired
+			assertTrue(router.current()?.isInUse == true)
+			assertTrue(router.outputs().single().isChosen)
+			shadowOf(manager).setOutputDevices(emptyList())
+			assertEquals(AudioOutputResult.GONE, router.choose(destination.id))
+			assertEquals(AudioOutputResult.ACCEPTED, router.useDefault())
+			assertNull(preferred)
+		}
+
+	@Test
+	@Config(sdk = [31], shadows = [StereoOutput::class])
+	fun wiredHeadphonesAreDistinctFromTheSpeaker() {
+		assertEquals(SoundOutputType.HEADPHONES, typeOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES))
+	}
+
 	private val context: Context = ApplicationProvider.getApplicationContext()
 	private val manager: AudioManager = context.getSystemService(AudioManager::class.java)
 

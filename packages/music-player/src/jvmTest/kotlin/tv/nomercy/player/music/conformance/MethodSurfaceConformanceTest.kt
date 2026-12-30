@@ -59,12 +59,8 @@ class MethodSurfaceConformanceTest {
 		setOf(
 			"container",
 			"audioContext",
-			"selectAudioOutput",
 			"experimental",
 		)
-
-	// Their shape waits for the separate audio output design.
-	private val leftAlone: Set<String> = setOf("audioOutput", "audioOutputs")
 
 	// Named rather than counted. A port in progress will not have every method,
 	// and a threshold lets the list grow back silently; a set can only be
@@ -84,7 +80,7 @@ class MethodSurfaceConformanceTest {
 
 	@Test
 	fun everyContractedMethodHasTheWebShape() {
-		val checked: Set<String> = ContractFixture.methods(library) - notYetPorted - webOnly - leftAlone
+		val checked: Set<String> = ContractFixture.methods(library) - notYetPorted - webOnly
 		val differences: List<String> = ContractShape.differences(library, NMMusicPlayer::class, checked)
 
 		assertEquals("", differences.joinToString("\n"), "${differences.size} music method(s) differ in shape")

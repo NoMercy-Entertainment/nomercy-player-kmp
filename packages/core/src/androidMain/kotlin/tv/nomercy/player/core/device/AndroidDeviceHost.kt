@@ -60,7 +60,7 @@ internal class AndroidDeviceHost(
 
 	override fun outputNames(): OutputNames = OutputNames(screen.name(), currentOutput().name())
 
-	private fun currentOutput(): AndroidSoundOutput =
+	internal fun currentOutput(): AndroidSoundOutput =
 		AndroidSoundOutput(
 			manager = context.getSystemService(AudioManager::class.java),
 			sink = newSink(),

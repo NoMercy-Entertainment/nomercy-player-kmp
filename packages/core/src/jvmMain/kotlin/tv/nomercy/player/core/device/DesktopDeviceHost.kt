@@ -29,7 +29,7 @@ internal val desktopDeviceHost: DesktopDeviceHost by lazy { DesktopDeviceHost() 
 /** What a computer with mpv says about itself. */
 internal class DesktopDeviceHost(
 	private val system: DesktopSystem = machineSystem(),
-	private val changePollMs: Long = 3_000,
+	private val changePollMs: Long = tv.nomercy.player.core.ports.OUTPUT_POLL_MS,
 	private val facts: () -> MpvFacts? = ::machineMpvFacts,
 ) : DeviceHost by UnaskedDeviceHost,
 	DecodingWitness {

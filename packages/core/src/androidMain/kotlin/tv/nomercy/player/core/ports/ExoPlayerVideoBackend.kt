@@ -10,6 +10,7 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import android.graphics.ImageFormat
+import android.media.AudioDeviceInfo
 import android.media.ImageReader
 import android.net.ConnectivityManager
 import android.net.Network
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tv.nomercy.player.core.device.AndroidAudioRouter
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.EngineSound
 import tv.nomercy.player.core.device.ExoPlaybackWatch
@@ -75,6 +77,7 @@ import tv.nomercy.player.core.device.WatchedEngine
 import tv.nomercy.player.core.device.androidDeviceHost
 import tv.nomercy.player.core.device.factsOf
 import tv.nomercy.player.core.device.factsWithoutTrack
+import tv.nomercy.player.core.device.formatChoice
 import tv.nomercy.player.core.device.isNameUnknown
 import tv.nomercy.player.core.device.isPermanentSourceFault
 import tv.nomercy.player.core.device.isProtectedMp4
@@ -415,6 +418,28 @@ public class ExoPlayerVideoBackend internal constructor(
 	// registration with the platform, dropped on release.
 	private val audioCapabilities: AudioCapabilitiesSource = SystemAudioCapabilitiesSource(androidContext)
 
+	private val routes = AndroidAudioRouter(context, { playingTrack()?.routedDevice }, ::preferOutput)
+	override val outputRouter: AudioOutputRouter get() = routes
+
+	private fun playingTrack(): android.media.AudioTrack? =
+		if (musicSound == null) engine.renderers.routedTracks.track else musicSound.track
+
+	private suspend fun preferOutput(device: AudioDeviceInfo?): AudioOutputResult =
+		withContext(mainDispatcher) {
+			val track = playingTrack()
+			when {
+				isReleased -> AudioOutputResult.NO_ENGINE
+				formatChoice(track?.audioFormat, device?.encodings) == AudioOutputResult.FORMAT_UNSUPPORTED ->
+					AudioOutputResult.FORMAT_UNSUPPORTED
+				track?.setPreferredDevice(device) == false -> AudioOutputResult.NOT_ALLOWED
+				else -> {
+					player.setPreferredAudioDevice(device)
+					standby?.engine?.player?.setPreferredAudioDevice(device)
+					AudioOutputResult.ACCEPTED
+				}
+			}
+		}
+
 	private var engine: ExoEngine = newEngine(trackSelector, videoEffect.enabledFor(null))
 
 	private fun newEngine(
@@ -429,7 +454,14 @@ public class ExoPlayerVideoBackend internal constructor(
 			processor = equaliser,
 			musicSound = musicSound,
 			frameEffect = videoEffect.createIfEnabled(useEffect),
-		) { declared -> declaredVariants = declared }
+		) { declared -> declaredVariants = declared }.also { built ->
+			if (musicSound == null) {
+				built.renderers.routedTracks.changed = routes::changed
+			} else {
+				musicSound.routeChanged = routes::changed
+			}
+			routes.preferred?.let { built.player.setPreferredAudioDevice(it) }
+		}
 
 	// The ladder the master playlist declared, kept so a rung can be told its own
 	// dynamic range. Media3 will not say: Format.colorInfo is null for an HLS

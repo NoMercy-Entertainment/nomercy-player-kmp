@@ -22,7 +22,8 @@ internal actual val mpvPictureWaitMs: Long? = 15_000L
 internal actual val mpvWatchesSilentFiles: Boolean = true
 
 public actual fun defaultPlatform(): Platform =
-	object : Platform {
+	object : EnginePlatform {
+		override val audioOutput: AudioOutputRouter = DesktopOutputProbe()
 		override val wakeLock: WakeLock = NoopWakeLock
 		override val network: NetworkMonitor = StaticNetworkMonitor()
 		override val visibility: VisibilityMonitor = AlwaysVisible

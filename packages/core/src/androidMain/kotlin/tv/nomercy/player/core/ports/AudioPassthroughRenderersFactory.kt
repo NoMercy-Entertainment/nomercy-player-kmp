@@ -55,6 +55,7 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 ) : DefaultRenderersFactory(context) {
 	// A separate effect per decoder keeps a pre-rolled engine's texture private.
 	internal var frameEffect: Effect? = null
+	internal val routedTracks by lazy { RoutedAudioTracks(context) }
 
 	/** Read on the playback thread when a video renderer is switched off. */
 	@Volatile internal var isPictureShown: Boolean = true
@@ -196,6 +197,7 @@ public open class AudioPassthroughRenderersFactory internal constructor(
 				.Builder(context)
 				.setEnableFloatOutput(false)
 				.setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+				.setAudioOutputProvider(routedTracks.provider)
 				.build(),
 		)
 

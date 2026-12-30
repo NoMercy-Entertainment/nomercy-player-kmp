@@ -127,7 +127,8 @@ public class SourceJudge(
 		return when {
 			!isForTrack -> false
 			!isSurround -> verdicts.isHeard
-			verdicts.decoder !is Verdict.Refused || output.type == SoundOutputType.SPEAKER -> false
+			verdicts.decoder !is Verdict.Refused -> false
+			output.type == SoundOutputType.SPEAKER || output.type == SoundOutputType.HEADPHONES -> false
 			else -> (verdicts.isHeard || soundCodec != null) && untouched.passesOn(track)
 		}
 	}

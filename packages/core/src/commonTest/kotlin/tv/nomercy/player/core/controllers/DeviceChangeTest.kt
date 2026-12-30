@@ -83,7 +83,8 @@ class DeviceChangeTest {
 		)
 
 	private suspend fun TestScope.player(item: ChangedItem = offered): ComposedPlayer {
-		val player = ComposedPlayer(backend = engine, video = engine, scope = backgroundScope)
+		val player =
+			ComposedPlayer(backend = engine, video = engine, scope = backgroundScope, storage = InMemoryStorage())
 		player.on(SourceEvents.Chosen) { chosen += it }
 		player.on(SourceEvents.Refused) { refused += it }
 		player.on(SourceEvents.Switched) { switched += it }

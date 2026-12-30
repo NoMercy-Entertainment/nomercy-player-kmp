@@ -37,7 +37,7 @@ internal fun Translator.viewerText(
 	val reason = event.obstacle()
 	val key =
 		if (reason == null) {
-			errorKeys[event.code]
+			errorKey(event.code)
 		} else {
 			val sentence = words.read(reasonTextKey(reason), event.variables(reason))
 			if (sentence != null) return sentence
@@ -46,6 +46,13 @@ internal fun Translator.viewerText(
 
 	return key?.let { words.read(it) } ?: words.problem()
 }
+
+private fun errorKey(code: String): String? =
+	when (code) {
+		"core:policy/audioOutputGone" -> "core.policy.audioOutputGone"
+		"core:policy/audioOutputFormatUnsupported" -> "core.policy.audioOutputFormatUnsupported"
+		else -> errorKeys[code]
+	}
 
 private fun PlayerErrorEvent.obstacle(): ReasonCode? {
 	if (code in viewerCodeOverrides) return null

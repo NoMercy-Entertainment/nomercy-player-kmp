@@ -56,6 +56,8 @@ class BitPerfectReasonTest {
 		assertEquals(
 			mapOf(
 				SoundOutputType.SPEAKER to BitPerfectReason.OUTPUT_NOT_USB,
+				SoundOutputType.HEADPHONES to BitPerfectReason.OUTPUT_NOT_USB,
+				SoundOutputType.CAST to BitPerfectReason.OUTPUT_NOT_USB,
 				SoundOutputType.HDMI to BitPerfectReason.OUTPUT_NOT_USB,
 				SoundOutputType.USB to BitPerfectReason.ACTIVE,
 				SoundOutputType.BLUETOOTH to BitPerfectReason.OUTPUT_NOT_USB,

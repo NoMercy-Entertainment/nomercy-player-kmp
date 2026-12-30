@@ -111,6 +111,8 @@ import tv.nomercy.player.core.plugins.audio.audioFocusPlugin
 import tv.nomercy.player.core.ports.AnnouncementLevel
 import tv.nomercy.player.core.ports.Announcer
 import tv.nomercy.player.core.ports.AudioOutput
+import tv.nomercy.player.core.ports.AudioOutputResult
+import tv.nomercy.player.core.ports.AudioOutputRouter
 import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.AuthConfig
 import tv.nomercy.player.core.ports.BackendState
@@ -161,6 +163,7 @@ import tv.nomercy.player.core.ports.artworkAllows
 import tv.nomercy.player.core.ports.currentDevice
 import tv.nomercy.player.core.ports.defaultClock
 import tv.nomercy.player.core.ports.defaultStorage
+import tv.nomercy.player.core.ports.routerFor
 import kotlin.random.Random
 
 // The controllers wired together over one context, and the proof that they are
@@ -423,6 +426,10 @@ public open class ComposedPlayer(
 	public var activity: ActivityController = ActivityController(context, playerScope, PlayerConfig().inactivityMs)
 		private set
 
+	private var configuration: PlayerConfig = PlayerConfig()
+	private var configuredRouter: AudioOutputRouter? = null
+	private var router: AudioOutputRouter? = platform.audioOutput
+	private val outputChoice = OutputChoice()
 	private val deviceWatch =
 		DeviceWatch(
 			context,
@@ -431,6 +438,7 @@ public open class ComposedPlayer(
 				moveIntervalMs = { configuration.deviceMoveIntervalMs },
 				moves = { isRefused -> movesOnDeviceChange(isRefused) },
 				changed = { onDeviceChanged() },
+				checkOutput = ::checkOutput,
 			),
 		)
 
@@ -467,7 +475,7 @@ public open class ComposedPlayer(
 		context.nextSource = NextSource(context, playerScope, this) { context.offers?.held }
 		bridge.onAttached = { engine ->
 			(engine as? RecoveryLimited)?.useRecoveryLimits { configuration.recoveryLimits }
-			deviceWatch.watch(platform.deviceHost ?: engine.deviceHost)
+			attachOutput(engine)
 		}
 		queue.wireQueue()
 		var offline = false
@@ -575,6 +583,8 @@ public open class ComposedPlayer(
 		configuredBaseUrl = config.baseUrl
 		configuredImageBaseUrl = config.baseImageUrl
 		configuration = config
+		configuredRouter = config.audioOutputRouter?.invoke()
+		attachOutput(context.backend)
 		adoptAuth(config)
 		if (preload is DefaultPreloadStrategy) preload = DefaultPreloadStrategy(config.preloadLeadSeconds)
 		context.mutationGuards = config.mutationGuards
@@ -625,6 +635,7 @@ public open class ComposedPlayer(
 		lifecycle.dispose(opts)
 		if (context.phase == PlayerPhase.DISPOSED) {
 			deviceWatch.stop()
+			router = null
 			context.offers?.leaveItem()
 		}
 	}
@@ -748,14 +759,16 @@ public open class ComposedPlayer(
 	private fun offerDevice(soundLanguage: String?): OfferDevice =
 		OfferDevice(deviceHost() ?: UnaskedDeviceHost, measuredMemory()) { wishes(soundLanguage) }
 
-	/** The app's host, else the one of the engine that plays now. */
-	internal fun deviceHost(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
+	private fun hardware(): DeviceHost? = platform.deviceHost ?: context.backend?.deviceHost
+
+	internal fun deviceHost(): DeviceHost? =
+		if (router == null) hardware() else outputChoice.routed(hardware() ?: UnaskedDeviceHost)
 
 	private var remembered: Pair<String, MeasuredMemory>? = null
 
 	/** A platform that tells nothing about its device has no name to measure under. */
 	private fun measuredMemory(): MeasuredMemory? {
-		val host: DeviceHost = deviceHost() ?: return null
+		val host: DeviceHost = hardware() ?: return null
 		remembered?.takeIf { it.first == host.name }?.let { return it.second }
 		val device = "${host.name}|app ${appVersion()}"
 		val memory = MeasuredMemory(device, rootStorage, outputNames = { (deviceHost() ?: host).outputNames() })
@@ -848,30 +861,57 @@ public open class ComposedPlayer(
 
 	// ── Audio output ─────────────────────────────────────────────────────────
 
-	// Where sound can go, and where it is going.
-	//
-	// Empty when the platform cannot route audio, which is not the same as
-	// having no outputs — but it is the same to a caller deciding whether to
-	// draw a picker, and the distinction is available through platform() for
-	// one that needs it.
-	public open suspend fun audioOutputs(): List<AudioOutput> = platform.audioOutput?.outputs().orEmpty()
+	public var lastAudioOutputResult: AudioOutputResult? = null
+		private set
 
-	public open suspend fun audioOutput(): AudioOutput? = platform.audioOutput?.current()
+	public open suspend fun audioOutputs(): List<AudioOutput> = router?.outputs().orEmpty()
 
-	// The writer half of the pair above, not a differently-named method.
-	//
-	// This was `selectAudioOutput(id)`, which is the contract's name for
-	// something else entirely: on the web `selectAudioOutput()` takes nothing
-	// and opens the browser's device picker. Routing to a known device is
-	// `audioOutput(id)` there, so a consumer following the docs called a method
-	// this library did not have and found one whose name promised a picker.
-	//
-	// False when there was nothing to ask or the platform refused.
-	//
-	// Not a throw: iOS routes audio by policy and treats a preference as a
-	// suggestion, so "your choice did not take" is an ordinary outcome a caller
-	// has to handle rather than an exceptional one.
-	public open suspend fun audioOutput(id: String): Boolean = platform.audioOutput?.select(id) ?: false
+	public open suspend fun audioOutput(): AudioOutput? = router?.current()
+
+	public open suspend fun audioOutput(id: String): Boolean {
+		val result = router?.let { outputChoice.select(it, id) } ?: unavailableOutput()
+		if (result == AudioOutputResult.ACCEPTED) deviceWatch.reconsider()
+		return outputResult(result) == AudioOutputResult.ACCEPTED
+	}
+
+	public open suspend fun selectAudioOutput(): AudioOutputResult =
+		outputResult(router?.selectAudioOutput() ?: unavailableOutput(), picker = true)
+
+	private fun unavailableOutput(): AudioOutputResult =
+		if (context.backend == null) AudioOutputResult.NO_ENGINE else AudioOutputResult.NOT_ALLOWED
+
+	private fun outputResult(
+		result: AudioOutputResult,
+		picker: Boolean = false,
+	): AudioOutputResult {
+		lastAudioOutputResult = result
+		if (result != AudioOutputResult.ACCEPTED) report(result.warning(picker))
+		return result
+	}
+
+	private suspend fun checkOutput() {
+		val output = router ?: return
+		val shouldPause = outputChoice.checkLoss(output, configuration) { outputResult(it) }
+		val active = context.playState == PlayState.PLAYING || context.playState == PlayState.LOADING
+		if (shouldPause && active) {
+			pause(ActionOptions(source = ActionSource.AUDIO_FOCUS))
+		}
+	}
+
+	private fun attachOutput(engine: MediaBackend?) {
+		val previous = router
+		val factory = configuration.audioOutputRouter
+		router = if (factory == null) platform.routerFor(engine) else configuredRouter
+		deviceWatch.watch(platform.deviceHost ?: engine?.deviceHost, router)
+		if (previous === router || router == null) return
+		val chosen = outputChoice.id
+		if (chosen != null) {
+			playerScope.launch {
+				checkOutput()
+				if (outputChoice.id == chosen) audioOutput(chosen)
+			}
+		}
+	}
 
 	// ── Environment ──────────────────────────────────────────────────────────
 
@@ -897,7 +937,14 @@ public open class ComposedPlayer(
 	// enum covers: whether fullscreen and picture-in-picture exist here. Both
 	// are nullable on the port, so a chrome asking gets an honest absent rather
 	// than a control that silently does nothing.
-	public open fun platform(): Platform = platform
+	public open fun platform(): Platform =
+		if (router === platform.audioOutput) {
+			platform
+		} else {
+			object : Platform by platform {
+				override val audioOutput: AudioOutputRouter? get() = router
+			}
+		}
 
 	// What the engine is doing with the stream, as the engine sees it.
 	//
@@ -1070,7 +1117,6 @@ public open class ComposedPlayer(
 		return resolved
 	}
 
-	private var configuration: PlayerConfig = PlayerConfig()
 	private var configuredBaseUrl: String? = null
 	private var configuredImageBaseUrl: String? = null
 	private var resolver: UrlResolver? = null
@@ -1872,6 +1918,7 @@ public open class ComposedPlayer(
 	private suspend fun mountAudioFocus() {
 		if (plugins.getById(AudioFocusPlugin.id) != null) return
 		val own = audioFocusPlugin(this, playerScope)
+		own.pauseOnRemoval = { configuration.pauseOnOutputLoss }
 		plugins.register(own, null)
 		ownAudioFocus = own
 	}

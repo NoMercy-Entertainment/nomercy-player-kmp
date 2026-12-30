@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.ports
 
+import tv.nomercy.player.core.device.AndroidAudioRouter
 import tv.nomercy.player.core.device.DeviceHost
 import tv.nomercy.player.core.device.androidDeviceHost
 
@@ -20,7 +21,10 @@ internal actual val mpvPictureWaitMs: Long? = null
 internal actual val mpvWatchesSilentFiles: Boolean = false
 
 public actual fun defaultPlatform(): Platform =
-	object : Platform {
+	object : EnginePlatform {
+		override val audioOutput: AudioOutputRouter by lazy {
+			AndroidAudioRouter(PlatformEnvironment.requireContext().androidContext, { null }) { AudioOutputResult.NO_ENGINE }
+		}
 		override val wakeLock: WakeLock = AndroidScreenWakeLock.shared
 		override val network: NetworkMonitor =
 			AndroidNetworkMonitor(PlatformEnvironment.requireContext().androidContext)

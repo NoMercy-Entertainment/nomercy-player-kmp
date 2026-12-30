@@ -72,6 +72,8 @@ internal class EngineSound(
 	/** The equalizer or the output of the track is another one now. */
 	fun judgeAgain(): Unit = session.changed()
 
+	var routeChanged: () -> Unit = {}
+
 	fun built(track: AudioTrack) {
 		this.track = track
 		isRunning = true

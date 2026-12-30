@@ -48,19 +48,24 @@ internal enum class EncodedSound(
 /** One more than stereo. */
 private const val SURROUND_CHANNELS = 3
 
-internal val OUTPUT_TYPES: Map<Int, SoundOutputType> =
+internal fun outputKind(type: Int?): SoundOutputType = OUTPUT_TYPES[type] ?: SoundOutputType.UNKNOWN
+
+private val OUTPUT_TYPES: Map<Int, SoundOutputType> =
 	mapOf(
 		AudioDeviceInfo.TYPE_BUILTIN_SPEAKER to SoundOutputType.SPEAKER,
-		AudioDeviceInfo.TYPE_WIRED_HEADSET to SoundOutputType.SPEAKER,
-		AudioDeviceInfo.TYPE_WIRED_HEADPHONES to SoundOutputType.SPEAKER,
+		AudioDeviceInfo.TYPE_WIRED_HEADSET to SoundOutputType.HEADPHONES,
+		AudioDeviceInfo.TYPE_WIRED_HEADPHONES to SoundOutputType.HEADPHONES,
 		AudioDeviceInfo.TYPE_HDMI to SoundOutputType.HDMI,
 		AudioDeviceInfo.TYPE_HDMI_ARC to SoundOutputType.HDMI,
 		AudioDeviceInfo.TYPE_HDMI_EARC to SoundOutputType.HDMI,
 		AudioDeviceInfo.TYPE_USB_DEVICE to SoundOutputType.USB,
+		AudioDeviceInfo.TYPE_USB_ACCESSORY to SoundOutputType.USB,
 		AudioDeviceInfo.TYPE_USB_HEADSET to SoundOutputType.USB,
 		AudioDeviceInfo.TYPE_BLUETOOTH_A2DP to SoundOutputType.BLUETOOTH,
 		AudioDeviceInfo.TYPE_BLE_HEADSET to SoundOutputType.BLUETOOTH,
 		AudioDeviceInfo.TYPE_BLE_SPEAKER to SoundOutputType.BLUETOOTH,
+		AudioDeviceInfo.TYPE_HEARING_AID to SoundOutputType.BLUETOOTH,
+		AudioDeviceInfo.TYPE_BLE_BROADCAST to SoundOutputType.BLUETOOTH,
 	)
 
 /** What the output takes at this moment. Whether it takes encoded sound is the audio sink's own answer. */
@@ -81,16 +86,15 @@ internal class AndroidSoundOutput(
 			.setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
 			.build()
 
-	private val route = AndroidSoundRoute(manager, attributes, isBluetoothChosen)
+	val route = AndroidSoundRoute(manager, attributes, isBluetoothChosen)
 
 	fun name(): String? = route.name()
 
-	fun facts(): SoundOutputFacts {
-		val device: AudioDeviceInfo? = route.device()
+	fun facts(device: AudioDeviceInfo? = route.device()): SoundOutputFacts {
 		val formats: List<PassthroughFormat> = EncodedSound.entries.mapNotNull(::formatOf)
 		val mixerRate: Int? = manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
 		return SoundOutputFacts(
-			type = OUTPUT_TYPES[device?.type] ?: SoundOutputType.UNKNOWN,
+			type = outputKind(device?.type),
 			passthrough =
 				HostAnswer.Known(
 					formats,

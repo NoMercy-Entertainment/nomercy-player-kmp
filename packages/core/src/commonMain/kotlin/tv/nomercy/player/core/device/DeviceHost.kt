@@ -109,8 +109,7 @@ public data class PassthroughFormat(
 	val untouched: UntouchedTracks = UntouchedTracks(),
 )
 
-/** SPEAKER is the device's own sound: its speaker or what hangs on its jack. */
-public enum class SoundOutputType { SPEAKER, HDMI, USB, BLUETOOTH, UNKNOWN }
+public enum class SoundOutputType { SPEAKER, HDMI, USB, BLUETOOTH, UNKNOWN, HEADPHONES, CAST }
 
 public data class SoundOutputFacts(
 	val type: SoundOutputType,
