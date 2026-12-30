@@ -18,12 +18,17 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import tv.nomercy.player.core.device.DeviceHost
+import tv.nomercy.player.core.device.HostAnswer
+import tv.nomercy.player.core.device.Proof
+import tv.nomercy.player.core.device.ScreenFacts
 import tv.nomercy.player.core.device.SourceContainer
 import tv.nomercy.player.core.device.SourceVersion
 import tv.nomercy.player.core.device.UnaskedDeviceHost
 import tv.nomercy.player.core.device.VariantCodecs
 import tv.nomercy.player.core.device.VideoCodec
 import tv.nomercy.player.core.device.VideoFacts
+import tv.nomercy.player.core.device.VideoRange
 import tv.nomercy.player.core.device.rangeOf
 import tv.nomercy.player.core.media.DynamicRange
 import tv.nomercy.player.core.media.QualityDescriptor
@@ -42,8 +47,13 @@ class VariantCodecOrderTest {
 	private var declared: List<QualityDescriptor> = emptyList()
 	private val average: DefaultBandwidthMeter =
 		DefaultBandwidthMeter.Builder(ApplicationProvider.getApplicationContext()).build()
+	private var screen = UnaskedDeviceHost.screen()
+	private val device =
+		object : DeviceHost by UnaskedDeviceHost {
+			override fun screen(): ScreenFacts = screen
+		}
 	private val selector =
-		trackSelector(average, VariantCodecs(UnaskedDeviceHost, { format -> declared.rangeOf(format) }, { appOrder }))
+		trackSelector(average, VariantCodecs(device, { format -> declared.rangeOf(format) }, { appOrder }))
 
 	@BeforeTest
 	fun startSelector() {
@@ -82,6 +92,21 @@ class VariantCodecOrderTest {
 
 		appOrder = listOf(VideoCodec.H264)
 		assertEquals(listOf<String?>("avc 1080"), openIds(*variants))
+	}
+
+	// quality/hdr-choice
+	@Test
+	fun aPlayableHdrPictureCanBeatAHigherResolutionSdrPicture() {
+		screen = screen.copy(ranges = HostAnswer.Known(setOf(VideoRange.HDR10), Proof.NotKnown))
+		declared =
+			listOf(
+				QualityDescriptor(height = 2160, bitrate = 8_000_000, dynamicRange = DynamicRange.Sdr),
+				QualityDescriptor(height = 1080, bitrate = 5_000_000, dynamicRange = DynamicRange.Hdr10),
+			)
+		val taller = variant(MimeTypes.VIDEO_AV1, 2160, bitrate = 8_000_000)
+		val hdr = variant(MimeTypes.VIDEO_H265, 1080, bitrate = 5_000_000)
+
+		assertEquals(listOf<String?>("hevc 1080"), openIds(taller, hdr))
 	}
 
 	@Test

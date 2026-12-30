@@ -44,7 +44,7 @@ import kotlin.test.assertFailsWith
 
 private const val LIVE_URL = "https://example.com/live.m3u8"
 
-private data class OfferedItem(
+internal data class OfferedItem(
 	override val id: String,
 	override val offer: SourceOffer?,
 	override val url: String = "",
@@ -52,13 +52,16 @@ private data class OfferedItem(
 ) : PlaylistItem
 
 /** Writes down what the player asks of the engine, in order. */
-private class ListeningEngine(
+internal class ListeningEngine(
 	private val steps: MutableList<String>,
 ) : FakeVideoBackend() {
 	val loads: MutableList<Pair<String, LoadOptions>> = mutableListOf()
 	override var deviceHost: DeviceHost? = null
 	override var pictureBox: VideoSize? = null
 	override var videoCodecOrder: List<VideoCodec> = emptyList()
+	var heldUntil: Double? = null
+
+	override fun buffered(): Double = heldUntil ?: super.buffered()
 
 	override suspend fun load(
 		url: String,
