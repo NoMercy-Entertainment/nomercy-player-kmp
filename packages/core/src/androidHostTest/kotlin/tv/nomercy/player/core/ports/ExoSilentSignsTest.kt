@@ -10,6 +10,8 @@ package tv.nomercy.player.core.ports
 
 import android.content.Context
 import android.os.Looper
+import androidx.media3.decoder.DecoderInputBuffer.InsufficientCapacityException
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,17 +20,20 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import tv.nomercy.player.core.device.Part
 import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val EMPTY_PLAYLIST: String = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-ENDLIST\n"
@@ -53,6 +58,41 @@ class ExoSilentSignsTest {
 	private val server = MockWebServer()
 	private val video = ExoPlayerVideoBackend(context)
 	private val failures: MutableList<String> = mutableListOf()
+
+	@Test
+	fun aSkippedSoundSampleIdentifiesTheSoundDecoder() {
+		val damage = reportedDamage()
+		video.exoPlayer.analyticsCollector.onAudioCodecError(InsufficientCapacityException(1024, 2048))
+		assertEquals(listOf(Damage(0.0, Part.SOUND_DECODER)), damage)
+		assertTrue(failures.isEmpty())
+	}
+
+	@Test
+	fun aSkippedPictureSampleIdentifiesTheVideoDecoder() {
+		val damage = reportedDamage()
+		video.exoPlayer.analyticsCollector.onVideoCodecError(InsufficientCapacityException(4096, 8192))
+		assertEquals(listOf(Damage(0.0, Part.VIDEO_DECODER)), damage)
+		assertTrue(failures.isEmpty())
+	}
+
+	@Test
+	fun aSinkDiscontinuityAndCodecSetupErrorsDoNotMeanLostSamples() {
+		val damage = reportedDamage()
+		val collector = video.exoPlayer.analyticsCollector
+		collector.onAudioSinkError(AudioSink.UnexpectedDiscontinuityException(500_000, 0))
+		collector.onAudioCodecError(IllegalStateException("audio setup"))
+		collector.onVideoCodecError(IllegalStateException("video setup"))
+		assertTrue(damage.isEmpty())
+		assertTrue(failures.isEmpty())
+	}
+
+	private fun reportedDamage(): List<Damage> {
+		val damage = mutableListOf<Damage>()
+		video.on(CanonicalBackendEvent.SOURCE_DAMAGED) { damage += assertIs<Damage>(it) }
+		serve { MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) }
+		load(server.url("/film.mp4").toString())
+		return damage
+	}
 
 	@AfterTest
 	fun close() {
