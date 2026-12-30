@@ -15,7 +15,7 @@ private const val STREAM_INF = "#EXT-X-STREAM-INF:"
 
 // The prefixes a CODECS entry uses for a video track. Prefixes, because the
 // rest of each entry is a profile and level: avc1.4d401f.
-private val VIDEO_CODECS: List<String> =
+internal val VIDEO_CODECS: List<String> =
 	listOf("avc1", "avc3", "hvc1", "hev1", "vp8", "vp9", "vp09", "av01", "dvh1", "dvhe")
 private const val I_FRAME_STREAM_INF = "#EXT-X-I-FRAME-STREAM-INF:"
 
@@ -200,7 +200,7 @@ public object MasterPlaylistRewriter {
 	// value may itself contain commas — CODECS="avc1.640028,mp4a.40.2" is the
 	// common case. Splitting on commas without tracking quotes is the bug this
 	// avoids.
-	private fun attributesOf(tagLine: String): Map<String, String> {
+	internal fun attributesOf(tagLine: String): Map<String, String> {
 		val attributes: MutableMap<String, String> = mutableMapOf()
 		val current: StringBuilder = StringBuilder()
 		var inQuotes = false

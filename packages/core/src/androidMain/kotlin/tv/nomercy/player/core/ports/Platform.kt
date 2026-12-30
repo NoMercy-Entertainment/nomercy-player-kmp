@@ -20,6 +20,11 @@ internal actual val mpvPictureWaitMs: Long? = null
 
 internal actual val mpvWatchesSilentFiles: Boolean = false
 
+internal actual fun prepareMpvInput(
+	source: MpvAddress,
+	options: LoadOptions,
+): MpvInput = MpvInput(source)
+
 public actual fun defaultPlatform(): Platform =
 	object : EnginePlatform {
 		override val audioOutput: AudioOutputRouter by lazy {

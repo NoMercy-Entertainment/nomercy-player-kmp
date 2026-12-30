@@ -33,9 +33,14 @@ internal class MpvAddress(
 internal class MpvFirstAddress {
 	@Volatile private var turn: Int = 0
 
+	@Volatile private var active: MpvAddress? = null
+
+	fun current(source: MpvAddress): Boolean = active === source
+
 	@Synchronized
 	fun drop(): Int {
 		turn += 1
+		active = null
 		return turn
 	}
 
@@ -45,11 +50,14 @@ internal class MpvFirstAddress {
 		opts: LoadOptions,
 	): MpvAddress? {
 		val mine: Int = drop()
-		val gate: HeaderGate = opts.headerGate ?: return MpvAddress(url)
-		if (!carriesToken(opts.headersAt(url))) return MpvAddress(url)
-		val address = withContext(Dispatchers.IO) { followed(url, opts.headers, gate) }
-
-		return address.takeIf { mine == turn }
+		val guarded = opts.headerGate != null && carriesToken(opts.headersAt(url))
+		val address =
+			if (guarded || isMpvPlaylist(url)) {
+				withContext(Dispatchers.IO) { followed(url, opts) }
+			} else {
+				MpvAddress(url)
+			}
+		return synchronized(this) { address.takeIf { mine == turn }?.also { active = it } }
 	}
 
 	private fun carriesToken(headers: Map<String, String>): Boolean =
@@ -57,13 +65,12 @@ internal class MpvFirstAddress {
 
 	private fun followed(
 		url: String,
-		carried: Map<String, String>,
-		gate: HeaderGate,
+		options: LoadOptions,
 	): MpvAddress {
 		var address = MpvAddress(url)
 		var hops = 0
 		while (hops < MAX_HOPS && address.lines == null) {
-			address = nextOf(address.url, gate.headersFor(address.url, carried)) ?: break
+			address = nextOf(address.url, options.headersAt(address.url)) ?: break
 			hops += 1
 		}
 
@@ -86,7 +93,7 @@ internal class MpvFirstAddress {
 			val isMoved: Boolean = connection.responseCode in REDIRECTS
 			val target: String? = if (isMoved) connection.getHeaderField("Location") else null
 			when {
-				target != null -> MpvAddress(URI(address).resolve(target).toString())
+				target != null -> redirect(address, target)
 				isMpvPlaylist(address) && connection.responseCode == HttpURLConnection.HTTP_OK ->
 					MpvAddress(address, connection.playlistLines())
 				else -> null
@@ -98,5 +105,13 @@ internal class MpvFirstAddress {
 		} finally {
 			connection?.disconnect()
 		}
+	}
+
+	private fun redirect(
+		address: String,
+		target: String,
+	): MpvAddress? {
+		val destination = URI(address).resolve(target)
+		return MpvAddress(destination.toString()).takeIf { WEB_ADDRESS.matches(it.url) }
 	}
 }

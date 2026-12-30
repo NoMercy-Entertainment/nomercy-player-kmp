@@ -55,6 +55,7 @@ internal fun URLConnection.playlistLines(): List<String> =
 
 private class PlaylistReading(
 	val isOpen: Boolean,
+	val hasProgramTime: Boolean,
 	val pollSeconds: Long,
 	val last: Long?,
 	val empty: Boolean,
@@ -96,6 +97,9 @@ internal class MpvOpenPlaylist(
 	@Volatile var last: Long? = null
 		private set
 
+	@Volatile var hasProgramTime: Boolean = false
+		private set
+
 	@Volatile private var turn: Int = 0
 
 	private val worker: ScheduledExecutorService =
@@ -120,6 +124,7 @@ internal class MpvOpenPlaylist(
 	fun stop(): Int {
 		turn += 1
 		last = null
+		hasProgramTime = false
 		publish(false)
 		return turn
 	}
@@ -186,6 +191,7 @@ internal class MpvOpenPlaylist(
 		if (mine != turn) return false
 		if (reading != null) {
 			last = reading.last
+			hasProgramTime = reading.hasProgramTime
 			publish(reading.isOpen)
 		}
 
@@ -229,6 +235,7 @@ internal class MpvOpenPlaylist(
 		val text = lines.joinToString("\n")
 		return PlaylistReading(
 			isOpen = isGrowingPlaylist(text),
+			hasProgramTime = lines.any { it.startsWith("#EXT-X-PROGRAM-DATE-TIME:") },
 			pollSeconds = target?.coerceAtLeast(1L) ?: DEFAULT_POLL_SECONDS,
 			last = lastSequence(lines),
 			empty = onlyVariant && isEmptyPlaylist(text),

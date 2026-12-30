@@ -36,6 +36,7 @@ internal class MpvPlaybackTransitions(
 
 	fun newFile() {
 		lastTime = -1.0
+		lastPaused = null
 		announcedMetadata = false
 		lastEnded = false
 		lastWaiting = false
@@ -67,8 +68,17 @@ internal class MpvPlaybackTransitions(
 		bus.emit(BackendEvents.CAN_PLAY)
 	}
 
+	fun announceFragments(input: MpvInput) {
+		if (!announcedMetadata) return
+		while (true) {
+			val fragment = input.fragments.poll() ?: return
+			bus.emit(CanonicalBackendEvent.FRAGMENT_LOADED, fragment)
+		}
+	}
+
 	fun announcePlayState(): Boolean {
 		val paused: Boolean = backend.flag("pause")
+		if (!paused && backend.property("time-pos") == null) return true
 		if (lastPaused == paused) return paused
 
 		lastPaused = paused
@@ -82,7 +92,7 @@ internal class MpvPlaybackTransitions(
 		// mpv raises nothing when the cache is full again.
 		val isFilledAgain: Boolean = !waiting && lastWaiting
 		if (isFilledAgain) signs.dataCameBack()
-		if (isFilledAgain && lastPaused != true) bus.emit(BackendEvents.PLAYING)
+		if (isFilledAgain && lastPaused == false) bus.emit(BackendEvents.PLAYING)
 		lastWaiting = waiting
 	}
 
