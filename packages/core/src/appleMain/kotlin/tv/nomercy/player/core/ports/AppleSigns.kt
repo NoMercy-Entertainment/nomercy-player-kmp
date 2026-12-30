@@ -30,8 +30,12 @@ internal data class AppleLogEntry(
 )
 
 /** AVPlayer skips a piece with one of these answers and only says so in the log. */
-private val GONE_STATUSES = setOf(HttpStatus.NOT_FOUND.toLong(), HttpStatus.GONE.toLong())
-private val GONE_ANSWERS = GONE_STATUSES.map { "HTTP $it" }
+private val GONE_STATUSES = setOf(HttpStatus.NOT_FOUND, HttpStatus.GONE)
+
+internal fun AppleLogEntry.status(): Int {
+	val gone = GONE_STATUSES.firstOrNull { "HTTP $it" in comment.orEmpty() }
+	return gone ?: code.toInt()
+}
 
 private val UNREACHED_CODES: Set<Long> =
 	setOf(
@@ -70,12 +74,24 @@ internal class AppleSigns {
 	}
 
 	fun length(seconds: Double) {
-		if (seconds.isFinite()) longest = maxOf(longest, seconds)
+		if (!seconds.isFinite() || seconds <= 0.0) return
+		longest = maxOf(longest, seconds)
 	}
 
-	fun missingEnd(position: Double): Boolean {
-		val finishedWithRefusals = !growing && refused
-		return finishedWithRefusals && endsShort(position, longest)
+	fun missingEnd(
+		position: Double,
+		duration: Double = 0.0,
+	): Boolean {
+		val expected = if (refused) longest else duration
+		return !growing && endsShort(position, expected)
+	}
+
+	fun restartedAfterDamage(
+		position: Double,
+		error: AppleError,
+	) {
+		restart(isGrowing = true)
+		pending = Damage(position, error.decoder())
 	}
 
 	fun sought() {
@@ -119,10 +135,7 @@ internal class AppleSigns {
 	fun lostPieces(log: List<AppleLogEntry>): Int {
 		val fresh: List<AppleLogEntry> = log.drop(heard)
 		heard = log.size
-		val lost =
-			fresh.count { entry ->
-				entry.code in GONE_STATUSES || GONE_ANSWERS.any { it in entry.comment.orEmpty() }
-			}
+		val lost = fresh.count { it.status() in GONE_STATUSES }
 		if (lost > 0) refused = true
 		return lost
 	}

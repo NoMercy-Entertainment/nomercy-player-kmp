@@ -12,15 +12,22 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
+import platform.AVFoundation.AVErrorDecoderNotFound
+import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.currentItem
+import platform.AVFoundation.loadValuesAsynchronouslyForKeys
 import platform.AVFoundation.preferredPeakBitRate
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
+import platform.Foundation.NSError
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTemporaryDirectory
@@ -30,12 +37,16 @@ import platform.Foundation.dateByAddingTimeInterval
 import platform.Foundation.runUntilDate
 import platform.Foundation.writeToFile
 import tv.nomercy.player.core.controllers.ComposedPlayer
+import tv.nomercy.player.core.device.Part
+import tv.nomercy.player.core.device.ReasonCode
+import tv.nomercy.player.core.device.appleFailure
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.media.QualityDescriptor
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 private const val SAMPLE_RATE = 44_100
 private const val SECONDS = 3
@@ -104,6 +115,27 @@ class AVPlayerVideoBackendTest {
 			assertEquals(0.0, backend.currentTime())
 			assertEquals(0.0, backend.duration())
 			assertEquals(BackendState.IDLE, backend.state())
+		}
+
+	@Test
+	fun theOnlySoundTrackWithNoDecoderNamesSound() =
+		withBackend { backend, _, url ->
+			val answer = CompletableDeferred<EngineFailure>()
+			val error = NSError(AVFoundationErrorDomain, AVErrorDecoderNotFound, null)
+			backend.assetLoader = { asset, _ ->
+				asset.loadValuesAsynchronouslyForKeys(LOADED_KEYS_FOR_TEST) {
+					answer.complete(appleFailure(appleError(error).withTrackEvidence(asset)))
+				}
+			}
+			val failure =
+				runBlocking {
+					withTimeout(SECONDS.seconds) {
+						backend.load(url, LoadOptions())
+						answer.await()
+					}
+				}
+			assertEquals(ReasonCode.SOUND_CODEC_MISSING, failure.reason)
+			assertEquals(Part.SOUND_DECODER, failure.facts?.part)
 		}
 
 	@Test
@@ -263,8 +295,9 @@ class AVPlayerVideoBackendTest {
 			backend.updateLength(0.0, ready = true)
 			backend.updateLength(60.0, ready = true)
 			backend.updateLength(60.0, ready = true)
+			backend.updateLength(72.0, ready = true)
 			backend.updateLength(54.0, ready = true)
-			assertEquals(listOf(60.0, 54.0), seen)
+			assertEquals(listOf(60.0, 72.0, 54.0), seen)
 			assertEquals(54.0, backend.duration())
 		} finally {
 			kotlinx.coroutines.runBlocking { player.dispose() }

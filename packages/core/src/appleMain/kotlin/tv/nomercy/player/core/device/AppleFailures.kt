@@ -20,12 +20,16 @@ import platform.AVFoundation.AVErrorMediaServicesWereReset
 import platform.AVFoundation.AVFoundationErrorDomain
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
+import platform.Foundation.NSURLErrorAppTransportSecurityRequiresSecureConnection
+import platform.Foundation.NSURLErrorCannotFindHost
 import platform.Foundation.NSURLErrorClientCertificateRequired
 import platform.Foundation.NSURLErrorDomain
 import platform.Foundation.NSURLErrorFileDoesNotExist
 import platform.Foundation.NSURLErrorHTTPTooManyRedirects
 import platform.Foundation.NSURLErrorNoPermissionsToReadFile
 import platform.Foundation.NSURLErrorSecureConnectionFailed
+import platform.Foundation.NSURLErrorServerCertificateHasBadDate
+import platform.Foundation.NSURLErrorServerCertificateNotYetValid
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorFacts
 import tv.nomercy.player.core.errors.PlatformAnswer
@@ -70,7 +74,8 @@ internal fun appleFailure(error: AppleError): EngineFailure {
 private fun AppleError.isPermanentRefusal(): Boolean {
 	val secureFailure = code in NSURLErrorClientCertificateRequired..NSURLErrorSecureConnectionFailed
 	val refused = code == NSURLErrorNoPermissionsToReadFile || code == NSURLErrorHTTPTooManyRedirects
-	return domain == NSURLErrorDomain && (secureFailure || refused)
+	val blocked = code == NSURLErrorAppTransportSecurityRequiresSecureConnection || code == NSURLErrorCannotFindHost
+	return domain == NSURLErrorDomain && (secureFailure || refused || blocked)
 }
 
 /** The screen has no HDR and nothing converts the picture, so it is not shown. */
@@ -138,6 +143,7 @@ private fun reasonOfUrlError(code: Long): ReasonCode =
 		NSURLErrorFileDoesNotExist -> ReasonCode.SOURCE_MISSING
 		NSURLErrorHTTPTooManyRedirects -> ReasonCode.SERVER_ERROR
 		// What AVFoundation says for an HTTP 403.
-		NSURLErrorNoPermissionsToReadFile -> ReasonCode.ACCESS_DENIED
+		NSURLErrorNoPermissionsToReadFile, NSURLErrorAppTransportSecurityRequiresSecureConnection -> ReasonCode.ACCESS_DENIED
+		in NSURLErrorServerCertificateNotYetValid..NSURLErrorServerCertificateHasBadDate -> ReasonCode.SERVER_ERROR
 		else -> ReasonCode.NETWORK_UNREACHABLE
 	}

@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-private const val SERVER = "http://127.0.0.1:8787"
+internal const val SERVER = "http://127.0.0.1:8787"
 private const val TURN_SECONDS = 0.25
 private val PATIENCE = 40.seconds
 private val SETTLE = 8.seconds

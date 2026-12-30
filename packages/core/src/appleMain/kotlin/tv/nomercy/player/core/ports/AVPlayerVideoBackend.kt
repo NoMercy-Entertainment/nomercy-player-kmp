@@ -9,7 +9,6 @@
 package tv.nomercy.player.core.ports
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.AVFAudio.AVAudioSessionMediaServicesWereResetNotification
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVErrorDecodeFailed
 import platform.AVFoundation.AVFoundationErrorDomain
@@ -19,9 +18,6 @@ import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
 import platform.AVFoundation.AVPlayerItem
-import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
-import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeErrorKey
-import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPaused
@@ -55,13 +51,9 @@ import platform.AVFoundation.volume
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSError
-import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
 import platform.UIKit.UIDevice
 import platform.UIKit.UIUserInterfaceIdiomTV
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_queue_create
 import tv.nomercy.player.core.device.AppleError
 import tv.nomercy.player.core.device.AppleWatching
 import tv.nomercy.player.core.device.DeviceHost
@@ -119,11 +111,6 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// what a scrubber can show; asking for sixty would wake the CPU for nothing.
 	private var timeObserver: Any? = null
 
-	// Kept so release() can remove it; the notification is process-wide.
-	private var endObserver: Any? = null
-	private var failureObserver: Any? = null
-	private var resetObserver: Any? = null
-
 	// A live stream that played to its end keeps an indefinite duration.
 	@Volatile private var endedItem: AVPlayerItem? = null
 
@@ -143,15 +130,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 			player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate &&
 				signs.isLineAway(appleLog(player.currentItem))
 
-	// The observer runs on its own serial queue rather than the main one.
-	//
-	// Passing null means the main queue, and then nothing is reported while the
-	// main thread is busy — no canplay, no timeupdate, until whatever is running
-	// there yields. A media backend that goes silent because the UI thread is
-	// working is a backend that cannot tell you it is buffering during the one
-	// moment that matters. The gate found this: it recorded loadstart, play and
-	// pause and nothing in between.
-	private val observerQueue = dispatch_queue_create("tv.nomercy.player.avplayer.observer", null)
+	private val observers =
+		AppleItemObservers(::activeItem, ::ended, ::reportFailure, ::itemSignal, watching::mediaServicesReset)
 
 	private var announcedCanPlay: Boolean = false
 	private var lastSubtitleTracks: List<SubtitleTrack> = emptyList()
@@ -168,11 +148,10 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private var cachedState: BackendState = BackendState.IDLE
 
 	init {
-		observeEnd()
 		timeObserver =
 			player.addPeriodicTimeObserverForInterval(
 				interval = CMTimeMakeWithSeconds(1.0 / TIME_OBSERVER_HZ, NANOS_PER_SECOND),
-				queue = observerQueue,
+				queue = observers.queue,
 			) { _ ->
 				refreshCache()
 				reportStatusChanges()
@@ -180,38 +159,17 @@ public class AVPlayerVideoBackend : VideoBackend {
 				watching.take(look, watchingStarted.elapsedNow().inWholeMilliseconds)
 				if (seeks.current == null) bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
 			}
-
-		resetObserver =
-			NSNotificationCenter.defaultCenter.addObserverForName(
-				name = AVAudioSessionMediaServicesWereResetNotification,
-				`object` = null,
-				queue = NSOperationQueue.mainQueue,
-			) { _ -> watching.mediaServicesReset() }
 	}
 
-	// The final log read and the periodic reads share one cursor.
-	private fun observeEnd() {
-		endObserver =
-			NSNotificationCenter.defaultCenter.addObserverForName(
-				name = AVPlayerItemDidPlayToEndTimeNotification,
-				`object` = null,
-				queue = NSOperationQueue.mainQueue,
-			) { notification ->
-				dispatch_async(observerQueue) { activeItem(notification?.`object`)?.let(::ended) }
-			}
-
-		failureObserver =
-			NSNotificationCenter.defaultCenter.addObserverForName(
-				name = AVPlayerItemFailedToPlayToEndTimeNotification,
-				`object` = null,
-				queue = NSOperationQueue.mainQueue,
-			) { notification ->
-				val error = notification?.userInfo?.get(AVPlayerItemFailedToPlayToEndTimeErrorKey) as? NSError
-				dispatch_async(observerQueue) {
-					val item = activeItem(notification?.`object`)
-					if (item != null) reportFailure(item, error ?: item.error)
-				}
-			}
+	private fun itemSignal(
+		item: AVPlayerItem,
+		stalled: Boolean,
+	) {
+		if (watching.hasFailed || item == endedItem) return
+		if (item.status == AVPlayerItemStatusFailed) return reportFailure(item, item.error)
+		refreshCache()
+		reportSigns(item)
+		if (stalled && isPlayWanted) reportWaiting()
 	}
 
 	override suspend fun load(
@@ -225,6 +183,8 @@ public class AVPlayerVideoBackend : VideoBackend {
 		lastSubtitleTracks = emptyList()
 		refusedAsUnplayable = false
 		watching.newItem()
+		endedItem = null
+		cachedState = BackendState.IDLE
 		signs.restart(opts.sourceNow.isMadeNow)
 		playingLevel.restart()
 		cachedDuration = 0.0
@@ -242,7 +202,9 @@ public class AVPlayerVideoBackend : VideoBackend {
 
 		// A seek before the player holds the item is silently dropped.
 		pendingStartMs = opts.startPositionMs.coerceAtLeast(0L)
-		val playable = NSURL.URLWithString(url)?.let { silentChecks.newSource(it, opts, playlistReader) }
+		val address = NSURL.URLWithString(url)
+		if (address?.fileURL == false) reportWaiting()
+		val playable = address?.let { silentChecks.newSource(it, opts, playlistReader) }
 		if (asset !== requestedAsset) return
 		if (playable == false) {
 			stop()
@@ -277,6 +239,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		val liveEdge: () -> Double? = { seekableRanges().lastOrNull()?.end }
 		val startAt: Double = decodeRestart.startAt(cachedTime, liveEdge) ?: return false
 
+		signs.restartedAfterDamage(cachedTime, error)
 		pendingStartMs = (startAt * MILLIS_PER_SECOND).toLong()
 		onAssetLoaded(asset)
 		if (isPlayWanted) resume()
@@ -370,12 +333,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		requestedAsset = null
 		timeObserver?.let { player.removeTimeObserver(it) }
 		timeObserver = null
-		endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
-		endObserver = null
-		failureObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
-		failureObserver = null
-		resetObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
-		resetObserver = null
+		observers.release()
 		legible.detach()
 		seenPicture.release()
 		silentChecks.release()
@@ -465,7 +423,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		if (asset !== requestedAsset) return
 		val (status: Long, error: NSError?) = loadStateOf(asset, PLAYABLE_KEY)
 		if (status != AVKeyValueStatusLoaded || !asset.playable) {
-			silentChecks.failed(appleError(error, audioOnly = audioOnly))
+			silentChecks.failed(appleError(error, audioOnly = audioOnly).withTrackEvidence(asset))
 			return
 		}
 		tracks.loadedAsset = asset
@@ -482,6 +440,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		}
 		refreshCache()
 		announceReadyOnce()
+		if (isPlayWanted) reportTimeControlChanges()
 	}
 
 	// AVFoundation has no "can play" callback: the item's status becomes
@@ -509,15 +468,21 @@ public class AVPlayerVideoBackend : VideoBackend {
 		item: AVPlayerItem,
 		cause: NSError?,
 	) {
-		val error = appleError(cause, item, audioOnly)
+		val error = appleError(cause, item, audioOnly).withTrackEvidence(item.asset)
 		if (!restartAfterDecodeError(error)) silentChecks.failed(error)
 	}
 
 	private fun reportSigns(item: AVPlayerItem) {
-		val log = appleLog(item)
+		readSigns(appleLog(item), cachedTime)
+	}
+
+	internal fun readSigns(
+		log: List<AppleLogEntry>,
+		position: Double,
+	) {
 		val lost = signs.lostSince(log, bufferedRanges().lastOrNull()?.end ?: 0.0)
-		repeat(lost) { bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, SkippedPiece(false, cachedTime)) }
-		signs.damage(log, cachedTime, audioOnly)?.let { bus.emit(CanonicalBackendEvent.SOURCE_DAMAGED, it) }
+		repeat(lost) { bus.emit(CanonicalBackendEvent.SOURCE_PIECE_LOST, SkippedPiece(false, position)) }
+		signs.damage(log, position, audioOnly)?.let { bus.emit(CanonicalBackendEvent.SOURCE_DAMAGED, it) }
 	}
 
 	private fun ended(item: AVPlayerItem) {
@@ -527,7 +492,11 @@ public class AVPlayerVideoBackend : VideoBackend {
 		endedItem = item
 		followLive()
 		cachedState = BackendState.READY
-		if (signs.missingEnd(cachedTime)) {
+		finishTitle(cachedTime)
+	}
+
+	internal fun finishTitle(position: Double) {
+		if (signs.missingEnd(position, cachedDuration)) {
 			watching.failed(missingEndFailure())
 		} else {
 			bus.emit(CanonicalBackendEvent.ENDED)
@@ -546,7 +515,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	private fun announceReadyOnce() {
 		if (announcedCanPlay) return
 		announcedCanPlay = true
-		if (cachedState == BackendState.IDLE) cachedState = BackendState.READY
+		if (cachedState == BackendState.IDLE || cachedState == BackendState.LOADING) cachedState = BackendState.READY
 		bus.emit(CanonicalBackendEvent.LOADED_METADATA)
 		bus.emit(CanonicalBackendEvent.CAN_PLAY)
 		// Once the item is ready, which is the first moment presentationSize and
@@ -612,14 +581,16 @@ public class AVPlayerVideoBackend : VideoBackend {
 				}
 			// Waiting is AVFoundation saying it wants to play and cannot yet,
 			// which is the same thing every other engine calls waiting.
-			AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ->
-				if (cachedState != BackendState.LOADING) {
-					cachedState = BackendState.LOADING
-					bus.emit(CanonicalBackendEvent.WAITING)
-				}
+			AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate -> reportWaiting()
 			AVPlayerTimeControlStatusPaused -> cachedState = BackendState.PAUSED
 			else -> Unit
 		}
+	}
+
+	private fun reportWaiting() {
+		if (cachedState == BackendState.LOADING || watching.hasFailed) return
+		cachedState = BackendState.LOADING
+		bus.emit(CanonicalBackendEvent.WAITING)
 	}
 
 	// CMTime is indefinite before the asset is read, and CMTimeGetSeconds gives
