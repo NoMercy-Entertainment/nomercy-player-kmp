@@ -50,7 +50,7 @@ internal interface ReadingPorts {
 	fun reload(selection: Selection)
 
 	/** No subtitle is shown any more. */
-	fun drop()
+	fun drop(failure: Failure?)
 }
 
 /** Puts a selected subtitle into the engine: whole, or in time windows. */
@@ -96,8 +96,11 @@ internal class TrackReading(
 	}
 
 	private suspend fun loadWhole(selection: Selection): Boolean {
-		engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
-		return true
+		val result = engine.loadTrack(TrackInput(selection.url, TrackSource.Url(selection.url), selection.fonts))
+		// Native libass accepts a header even when every dialogue line is damaged.
+		if (result.events > 0) return true
+		if (!ports.selected(selection)) return false
+		return drop(Failure.TRACK_INVALID)
 	}
 
 	private suspend fun openWindows(
@@ -130,8 +133,12 @@ internal class TrackReading(
 		if (superseded || !ports.selected(selection)) return false
 		close()
 		if (whole.take(selection.url, error, fileBytes)) return loadWhole(selection)
+		return drop(null)
+	}
+
+	private suspend fun drop(failure: Failure?): Boolean {
 		engine.clearTrack()
-		ports.drop()
+		ports.drop(failure)
 		return false
 	}
 

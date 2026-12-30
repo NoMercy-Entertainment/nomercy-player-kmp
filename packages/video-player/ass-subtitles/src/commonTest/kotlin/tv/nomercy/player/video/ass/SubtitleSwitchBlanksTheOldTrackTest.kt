@@ -174,7 +174,7 @@ class SubtitleSwitchBlanksTheOldTrackTest {
 		const val MISSING = 404
 		const val FULL = "https://media.example.test/show/1/eng.full.ass"
 		const val SIGNS = "https://media.example.test/show/1/eng.sign.ass"
-		const val FULL_BODY = "[Script Info]\n[Events]\nDialogue: full"
-		const val SIGNS_BODY = "[Script Info]\n[Events]\nDialogue: signs"
+		val FULL_BODY = skeletonAss("Full")
+		val SIGNS_BODY = skeletonAss("Signs")
 	}
 }
