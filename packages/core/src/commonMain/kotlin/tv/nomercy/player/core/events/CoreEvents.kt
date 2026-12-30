@@ -136,7 +136,7 @@ public object CoreEvents {
 	/** Fires before `repeatState(state)` changes the repeat mode. */
 	public val BeforeRepeat: EventKey<BeforeEvent<RepeatChange>> = EventKey("beforeRepeat")
 
-	/** A seek is about to happen; a listener may change the time or prevent it. */
+	/** The clamped destination in seconds. A listener may change the time or prevent the seek. */
 	public val BeforeSeek: EventKey<BeforeEvent<SeekPosition>> = EventKey("beforeSeek")
 
 	/** Setup is about to start; a listener may still prevent it. */
@@ -347,6 +347,9 @@ public object CoreEvents {
 
 	/** The playlist is being fetched from this address. */
 	public val PlaylistResolving: EventKey<PlaylistResolvingPayload> = EventKey("playlistResolving")
+
+	/** While true the opening title will play, so the available action is pause. */
+	public val PlayPending: EventKey<Boolean> = EventKey("playPending")
 
 	/** A listener refused the start of playback. */
 	public val PlayPrevented: EventKey<PreventedAction> = EventKey("playPrevented")
@@ -681,6 +684,7 @@ public object CoreEvents {
 			PlaylistReady,
 			PlaylistResolveError,
 			PlaylistResolving,
+			PlayPending,
 			PlayPrevented,
 			PluginDisabled,
 			PluginDisposed,

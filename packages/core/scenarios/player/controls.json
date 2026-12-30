@@ -405,6 +405,40 @@
         "never": ["pause"],
         "state": { "playing": true, "seconds": 12 }
       }
+    },
+    {
+      "id": "controls/skip-tells-its-target",
+      "promise": "A skip offers its destination in seconds before moving there.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [
+        { "call": "play" },
+        { "engine": "time", "seconds": 40 },
+        { "call": "rewind", "value": 10 },
+        { "engine": "time", "seconds": 30 },
+        { "call": "forward", "value": 10 }
+      ],
+      "then": {
+        "events": [
+          { "name": "beforeSeek", "with": { "time": 30 } },
+          { "name": "seek", "with": { "time": 30 } },
+          { "name": "beforeSeek", "with": { "time": 40 } },
+          { "name": "seek", "with": { "time": 40 } }
+        ],
+        "state": { "seconds": 40, "playing": true }
+      }
+    },
+    {
+      "id": "controls/toggle-while-opening-pauses",
+      "promise": "Toggling while a title is opening pauses it, and it stays silent when it is ready.",
+      "players": ["video", "music"],
+      "queue": ["a"],
+      "steps": [{ "call": "play" }, { "call": "togglePlayback" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "beforePlay" }, { "name": "beforePause" }, { "name": "pause" }],
+        "never": ["playing", "playPrevented", "itemFailed"],
+        "state": { "playing": false, "item": "a" }
+      }
     }
   ]
 }

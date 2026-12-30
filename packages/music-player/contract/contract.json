@@ -2,7 +2,7 @@
   "version": "2.17.0",
   "provenance": {
     "version": "2.17.0",
-    "commit": "eeb2a2b9",
+    "commit": "ad41dbc5",
     "commitsAheadOfTag": -1,
     "dirty": false
   },
@@ -405,6 +405,11 @@
     {
       "name": "play",
       "payload": "ActionOptions",
+      "map": "base"
+    },
+    {
+      "name": "playPending",
+      "payload": "boolean",
       "map": "base"
     },
     {
