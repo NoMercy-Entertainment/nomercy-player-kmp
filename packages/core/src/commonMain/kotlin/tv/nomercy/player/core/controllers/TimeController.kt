@@ -194,7 +194,8 @@ public class TimeController(
 	 */
 	public fun time(): Double {
 		val backend = ctx.backend
-		if (backend == null || ctx.mediaIsStale()) return ctx.internalCurrentTime
+		val held = ctx.seekPosition.target != null || ctx.mediaIsStale()
+		if (backend == null || held) return ctx.internalCurrentTime
 
 		val reported: Double = backend.currentTime()
 		// Play intent survives buffering. Carrying that time into the next frame jumps past it.
@@ -213,6 +214,7 @@ public class TimeController(
 
 	// The time of the frame on screen when the engine can say, else [time].
 	public fun presentedTime(): Double {
+		ctx.seekPosition.target?.let { return it }
 		if (ctx.mediaIsStale()) return ctx.internalCurrentTime
 		return ctx.backend?.presentedTime() ?: time()
 	}

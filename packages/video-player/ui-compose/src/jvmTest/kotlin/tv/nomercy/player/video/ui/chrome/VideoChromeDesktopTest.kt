@@ -253,7 +253,8 @@ class VideoChromeDesktopTest {
 			assertEquals(40.0 + seconds, backend.seeks.last())
 			press(seconds, false)
 			settle()
-			assertEquals(40.0 - seconds, backend.seeks.last())
+			// The skip forward is still on its way, so the skip back counts from its target.
+			assertEquals(40.0, backend.seeks.last())
 		}
 	}
 

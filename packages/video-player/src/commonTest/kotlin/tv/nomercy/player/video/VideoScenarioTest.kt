@@ -107,6 +107,7 @@ class VideoScenarioTest {
 				.toSet()
 		val onlyReal: Set<String> =
 			setOf(
+				"line/busy-server-starts-silently",
 				"line/retries-stop-at-failure",
 				"line/silence-ends-the-title",
 				"queue/direct-load-plays-after-silence",

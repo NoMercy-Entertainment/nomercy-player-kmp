@@ -160,6 +160,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	// affine like every other Apple UI object, and the contract above is
 	// synchronous and callable from anywhere.
 	private var cachedTime: Double = 0.0
+	private val seeks = LatestSeek()
 	private var cachedDuration: Double by bus.lengthCache()
 	private var cachedLive: Boolean = false
 	private var cachedVolume: Float = 1.0f
@@ -177,7 +178,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 				reportStatusChanges()
 				val look = seenPicture.seen(player.look(cachedTime), player)
 				watching.take(look, watchingStarted.elapsedNow().inWholeMilliseconds)
-				bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+				if (seeks.current == null) bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
 			}
 
 		resetObserver =
@@ -218,6 +219,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 		opts: LoadOptions,
 	) {
 		if (isReleased) return
+		seeks.clear()
 		bus.emit(CanonicalBackendEvent.LOAD_START, url)
 		announcedCanPlay = false
 		lastSubtitleTracks = emptyList()
@@ -289,6 +291,7 @@ public class AVPlayerVideoBackend : VideoBackend {
 	}
 
 	override fun stop() {
+		seeks.clear()
 		requestedAsset = null
 		isPlayWanted = false
 		player.pause()
@@ -296,12 +299,17 @@ public class AVPlayerVideoBackend : VideoBackend {
 		refreshCache()
 	}
 
-	override fun currentTime(): Double = cachedTime
+	override fun currentTime(): Double = seeks.target ?: cachedTime
 
 	override fun currentTime(seconds: Double) {
 		signs.sought()
-		player.seekToTime(CMTimeMakeWithSeconds(seconds, NANOS_PER_SECOND))
-		refreshCache()
+		val request = seeks.begin(seconds)
+		player.seekToTime(CMTimeMakeWithSeconds(seconds, NANOS_PER_SECOND)) { finished ->
+			if (seeks.current === request) {
+				refreshCache()
+				if (seeks.finish(request) && finished) bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+			}
+		}
 	}
 
 	override fun duration(): Double = cachedDuration

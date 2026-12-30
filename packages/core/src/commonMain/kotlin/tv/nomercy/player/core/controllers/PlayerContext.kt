@@ -53,6 +53,7 @@ import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.player.guards
 import tv.nomercy.player.core.plugin.PluginAdvisoryNotice
 import tv.nomercy.player.core.ports.EngineFailure
+import tv.nomercy.player.core.ports.LatestSeek
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.MediaBackend
 import tv.nomercy.player.core.report.ReportLog
@@ -224,6 +225,7 @@ public class PlayerContext(
 	public var volumeBeforeMute: Int = FULL_VOLUME
 
 	public var internalCurrentTime: Double = 0.0
+	internal val seekPosition = LatestSeek()
 	public var internalDuration: Double = 0.0
 	public var playbackRate: Double = 1.0
 	internal var seekStep: Double = SKIP_SECONDS
@@ -338,14 +340,14 @@ public class PlayerContext(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 	) {
-		if (loadQuietly(item, opts)) announceReady()
+		loadSource(item, opts)
 	}
 
 	// From the engine's load start until it has read the item.
 	internal var isOpening: Boolean = false
 	internal var isReadyOwed: Boolean = false
 
-	internal fun announceReady() {
+	private fun announceReady() {
 		if (isOpening) isReadyOwed = true else emit(CoreEvents.MediaReady, Unit)
 	}
 
@@ -365,6 +367,7 @@ public class PlayerContext(
 		}
 
 	internal fun endPlayback() {
+		seekPosition.clear()
 		playState = PlayState.STOPPED
 		halts++
 		loadEpoch++
@@ -385,14 +388,6 @@ public class PlayerContext(
 
 	// A beforeLoad listener dropped the last load.
 	internal var isLoadRefused: Boolean = false
-
-	// The same load with the announcement left to the caller.
-	//
-	// For the one caller that has to announce later: starting playback on an
-	// empty player loads first, and in the reference the engine is kicked while
-	// that load is still settling — so readiness is reported after playback has
-	// begun, not before it. Announcing from here would put it first and change
-	// an ordering a chrome can see.
 
 	/**
 	 * The engine that will play this item, or the reason it cannot be played.
@@ -507,7 +502,7 @@ public class PlayerContext(
 
 	// False when the engine holds nothing new: a newer load replaced this one,
 	// or a beforeLoad listener refused it.
-	internal suspend fun loadQuietly(
+	internal suspend fun loadSource(
 		item: PlaylistItem,
 		opts: LoadOptions = LoadOptions(),
 		kind: LoadKind = LoadKind.ITEM,
@@ -517,7 +512,10 @@ public class PlayerContext(
 		val turn = LoadTurn(++loadEpoch, kind, halts)
 		if (kind == LoadKind.ITEM) loadFailureHandler = onFailure
 		offers?.stopAsking()
-		return duringLoad(turn, opts, playWhenReady) { openSource(item, opts, turn) }
+		val opened = duringLoad(turn, opts, playWhenReady) { openSource(item, opts, turn) }
+		if (!opened || turn.number != loadEpoch) return false
+		if (kind == LoadKind.ITEM) announceReady()
+		return turn.number == loadEpoch
 	}
 
 	// Stop owns the open operation, never the caller's coroutine.
@@ -551,6 +549,7 @@ public class PlayerContext(
 			isReadyOwed = false
 		}
 		loadingItem = selected
+		seekPosition.clear()
 		engineLoad = turn.number
 		val isStarted: Boolean =
 			try {

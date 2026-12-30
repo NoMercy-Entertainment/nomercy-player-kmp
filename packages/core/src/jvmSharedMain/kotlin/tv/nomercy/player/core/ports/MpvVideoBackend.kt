@@ -346,6 +346,7 @@ public class MpvVideoBackend internal constructor(
 		opts: LoadOptions,
 	) {
 		if (released) return
+		seeks.clear()
 		preparing = true
 		if (opened != null) mpv.mpv_command(handle, arrayOf("stop", null))
 		opened = null
@@ -403,6 +404,7 @@ public class MpvVideoBackend internal constructor(
 	}
 
 	override fun stop() {
+		seeks.clear()
 		firstAddress.drop()
 		opening.settle()
 		mpv.mpv_command(handle, arrayOf("stop", null))
@@ -411,11 +413,23 @@ public class MpvVideoBackend internal constructor(
 
 	// ---- the playhead ------------------------------------------------------
 
-	override fun currentTime(): Double = number(TIME_POSITION) ?: 0.0
+	private val seeks = LatestSeek()
+
+	override fun currentTime(): Double = seeks.target ?: number(TIME_POSITION) ?: 0.0
 
 	override fun currentTime(seconds: Double) {
-		mpv.mpv_command(handle, arrayOf("seek", seconds.toString(), "absolute", null))
+		synchronized(seeks) {
+			val request = seeks.begin(seconds)
+			val result = mpv.mpv_command(handle, arrayOf("seek", seconds.toString(), "absolute", null))
+			if (result < 0 || !flag("seeking")) seeks.finish(request)
+		}
 	}
+
+	private fun seekSettled(): Boolean =
+		synchronized(seeks) {
+			val request = seeks.current
+			request == null || (!flag("seeking") && seeks.finish(request))
+		}
 
 	override fun duration(): Double = number(DURATION)?.takeIf { it.isFinite() } ?: 0.0
 
@@ -685,7 +699,7 @@ public class MpvVideoBackend internal constructor(
 		if (superseded(source)) return
 		transitions.announceSubtitleTracks()
 		transitions.announceAudioTrack()
-		transitions.announceTime()
+		if (seekSettled()) transitions.announceTime()
 		if (!paused) ladder.tick()
 		transitions.announceEnd()
 	}

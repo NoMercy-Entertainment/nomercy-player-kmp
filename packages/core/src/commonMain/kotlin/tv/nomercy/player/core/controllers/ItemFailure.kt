@@ -33,8 +33,8 @@ internal fun PlayerContext.stopFailedLoad(
 
 	// Stop can itself send engine events. Close this load before calling it.
 	gaveUp = loadsRequested
-	canResume = mayResume
 	val wasPlaying = playState == PlayState.PLAYING
+	canResume = mayResume && wasPlaying
 	if (wasPlaying) playState = PlayState.PAUSED
 	playPending = false
 	bufferState = BufferState.IDLE
@@ -42,7 +42,7 @@ internal fun PlayerContext.stopFailedLoad(
 	if (!missingTail.pausedAtGap) {
 		loadedItemId = null
 		failedOpen = item
-		if (!canResume) backend?.stop()
+		if (!mayResume) backend?.stop()
 	}
 	transitionPhase(PlayerPhase.PAUSED)
 	if (wasPlaying && item?.id == playedItemId) emit(CoreEvents.Pause, PlaySource(ActionSource.BACKEND_SETTLE))

@@ -469,6 +469,12 @@ public open class ComposedPlayer(
 			deviceWatch.watch(platform.deviceHost ?: engine.deviceHost)
 		}
 		queue.wireQueue()
+		var offline = false
+		context.on(CoreEvents.NetworkOffline) { offline = true }
+		context.on(CoreEvents.NetworkOnline) {
+			if (offline) bridge.onNetworkRestored()
+			offline = false
+		}
 		backend?.let { bridge.attach(it) }
 
 		// Counting restarts with every item, because the question a metric

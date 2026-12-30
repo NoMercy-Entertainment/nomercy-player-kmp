@@ -557,6 +557,7 @@ public class ExoPlayerVideoBackend internal constructor(
 	// These values are snapshots either way — by the time a caller has one, the
 	// playhead has moved.
 	@Volatile private var cachedTime: Double = 0.0
+	private val seeks = LatestSeek()
 
 	@Volatile private var cachedDuration: Double = 0.0
 
@@ -896,6 +897,7 @@ public class ExoPlayerVideoBackend internal constructor(
 				reason: Int,
 			) {
 				if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+				if (seeks.current != null) return
 				// The ticker stops with the picture, so a paused seek is reported here or never.
 				refreshCache()
 				bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
@@ -994,7 +996,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		frameAnnounced = listener
 	}
 
-	override fun presentedTime(): Double? = frames.timeAt(System.nanoTime())
+	override fun presentedTime(): Double? = seeks.target ?: frames.timeAt(System.nanoTime())
 
 	init {
 		attachListeners()
@@ -1388,6 +1390,7 @@ public class ExoPlayerVideoBackend internal constructor(
 		url: String,
 		opts: LoadOptions,
 	) {
+		seeks.clear()
 		playingLevel.restart()
 		val useEffect = videoEffect.enabledFor(opts.item)
 		if (!loadFromStandby(url, opts, useEffect)) {
@@ -1577,6 +1580,7 @@ public class ExoPlayerVideoBackend internal constructor(
 
 	override fun stop(): Unit =
 		fireAndForget {
+			seeks.clear()
 			stopTicking()
 			// A pending reconnect would otherwise fire its prepare()/play() after
 			// this stop and quietly resurrect playback — under the outage screen,
@@ -1590,28 +1594,40 @@ public class ExoPlayerVideoBackend internal constructor(
 			changeTimeline { player.stop() }
 		}
 
-	override fun currentTime(): Double = cachedTime
+	override fun currentTime(): Double = seeks.target ?: cachedTime
 
-	override fun currentTime(seconds: Double): Unit =
-		fireAndForget {
-			seekOrSwap(playbackMillis(seconds))
+	override fun currentTime(seconds: Double) {
+		if (isReleased) return
+		val request = seeks.begin(seconds)
+		fireAndForget { applySeek(request) }
+	}
+
+	private fun applySeek(request: LatestSeek.Request) {
+		if (seeks.current !== request) return
+		val atEnd: Boolean
+		try {
+			atEnd = seekOrSwap(playbackMillis(request.seconds))
+			refreshCache()
+		} finally {
+			seeks.finish(request)
 		}
+		if (seeks.current != null) return
+		if (atEnd) endNow() else bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
+	}
 
 	// A standby holding the next source outlives a seek; only a standby for this source
 	// is made wrong by one.
-	private fun seekOrSwap(targetMs: Long) {
+	private fun seekOrSwap(targetMs: Long): Boolean {
 		if (swapToStandby(targetMs)) {
 			armLineStart()
-			return
+			return false
 		}
-		if (StandbySwap.endsIntoNextSource(standbyUrl, loadedUrl, player.duration, targetMs)) {
-			endNow()
-			return
-		}
+		if (StandbySwap.endsIntoNextSource(standbyUrl, loadedUrl, player.duration, targetMs)) return true
 		if (standbyUrl == loadedUrl) discardStandby()
 		armLineStart()
 		changeTimeline { player.seekTo(targetMs) }
 		if (player.playbackState == Player.STATE_IDLE && engine.pieces.lost != null) player.prepare()
+		return false
 	}
 
 	// The engine would buffer at the end before reporting it; the next source is already waiting.
@@ -2277,6 +2293,7 @@ public class ExoPlayerVideoBackend internal constructor(
 			main.launch {
 				while (isActive) {
 					delay(TIME_UPDATE_INTERVAL_MS)
+					if (seeks.current != null) continue
 					refreshCache()
 					bus.emit(CanonicalBackendEvent.TIME_UPDATE, cachedTime)
 				}

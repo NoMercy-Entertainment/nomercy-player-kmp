@@ -9,6 +9,7 @@
 package tv.nomercy.player.core.ports
 
 import com.sun.jna.Memory
+import com.sun.jna.Native
 import com.sun.jna.Pointer
 import tv.nomercy.player.core.natives.libmpv.LibMpv
 import tv.nomercy.player.core.natives.libmpv.MpvEvent
@@ -32,6 +33,11 @@ internal class FakeLibMpv(
 		val name: String,
 		val value: String,
 	)
+
+	init {
+		// The real library loads JNA before an engine exists. Loaded by the engine's own threads it can take seconds.
+		check(Native.POINTER_SIZE > 0) { "JNA did not load" }
+	}
 
 	private val nextHandle = AtomicLong(HANDLE_BASE)
 

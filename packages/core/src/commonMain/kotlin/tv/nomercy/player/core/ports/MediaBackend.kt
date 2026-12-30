@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import tv.nomercy.player.core.device.BitPerfectReason
 import tv.nomercy.player.core.device.BitPerfectState
 import tv.nomercy.player.core.device.DeviceHost
+import kotlin.math.abs
 
 // The engine that actually plays something. ExoPlayer, AVPlayer, VLCJ — one
 // interface over all of them, and the adaptive-bitrate path runs through here
@@ -235,4 +236,49 @@ public object BackendEvents {
 	public const val PAUSE: String = "pause"
 	public const val ENDED: String = "ended"
 	public const val STREAM_ERROR: String = "stream:error"
+}
+
+private const val OLD_PLACE_SECONDS = 2.0
+
+// Two seeks to the same position can have another seek between them.
+internal class LatestSeek {
+	class Request(
+		val seconds: Double,
+		val oldPlaces: List<Double> = emptyList(),
+	) {
+		/** The engine is still at one of these places. One that never goes to the target is believed after that. */
+		fun isOldPlace(now: Double): Boolean =
+			oldPlaces.any { place ->
+				val isCloserToTarget = abs(now - seconds) <= abs(now - place)
+				!isCloserToTarget && now >= place && now < place + OLD_PLACE_SECONDS
+			}
+	}
+
+	private val pending = MutableStateFlow<Request?>(null)
+	val current: Request? get() = pending.value
+	val target: Double? get() = current?.seconds
+
+	fun begin(seconds: Double): Request = begin(Request(seconds))
+
+	/** A seek that is still on its way can land after this one began, so its target is an old place too. */
+	fun begin(
+		seconds: Double,
+		from: Double,
+	): Request {
+		val onItsWay = current?.let { it.oldPlaces + it.seconds }.orEmpty()
+		return begin(Request(seconds, onItsWay + from))
+	}
+
+	private fun begin(request: Request): Request = request.also { pending.value = it }
+
+	fun finish(request: Request): Boolean = pending.compareAndSet(request, null)
+
+	fun accepts(seconds: Double): Boolean {
+		val request = current ?: return true
+		return !request.isOldPlace(seconds) && finish(request)
+	}
+
+	fun clear() {
+		pending.value = null
+	}
 }

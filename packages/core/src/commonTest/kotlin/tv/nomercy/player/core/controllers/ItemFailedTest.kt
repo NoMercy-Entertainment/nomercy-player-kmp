@@ -24,10 +24,15 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.ItemFailed
 import tv.nomercy.player.core.player.BufferState
 import tv.nomercy.player.core.player.PlayState
+import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.plugin.MediaSessionPlugin
+import tv.nomercy.player.core.plugin.PlayerTransportCommands
 import tv.nomercy.player.core.ports.CanonicalBackendEvent
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LoadOptions
+import tv.nomercy.player.core.ports.TransportPlaybackState
 import tv.nomercy.player.core.ports.emptyPlaylistFailure
+import tv.nomercy.player.core.ports.fakes.FakeSystemTransport
 import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
@@ -35,6 +40,134 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+
+private fun outage(): EngineFailure =
+	EngineFailure(STALLED_CODE, 0, ReasonCode.NETWORK_UNREACHABLE).apply { isFinal = true }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RestoredLineTest {
+	private val backend = FakeMediaBackend()
+	private val system = FakeSystemTransport()
+	private val said = mutableListOf<String>()
+
+	private suspend fun TestScope.playing(vararg ids: String): ComposedPlayer {
+		val player = ComposedPlayer(backend, scope = backgroundScope)
+		player.queue(items(*ids))
+		player.setup()
+		player.addPlugin(MediaSessionPlugin(PlayerTransportCommands(player, this)) { system })
+		player.play()
+		backend.fire(CanonicalBackendEvent.CAN_PLAY)
+		player.on(CoreEvents.Pause) { said += "pause" }
+		player.on(CoreEvents.Play) { said += "play" }
+		player.on(CoreEvents.ItemFailed) { said += "itemFailed ${it.item.id}" }
+		return player
+	}
+
+	@Test
+	fun anOnlineReadingWithoutALossCannotRetryTheTitle() =
+		runTest {
+			val player = playing("a")
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			player.context.emit(CoreEvents.NetworkOnline, Unit)
+			runCurrent()
+			assertEquals(1, backend.loadedUrls.size)
+			player.context.emit(CoreEvents.NetworkOffline, Unit)
+			player.context.emit(CoreEvents.NetworkOnline, Unit)
+			runCurrent()
+			assertEquals(2, backend.loadedUrls.size)
+		}
+
+	@Test
+	fun returningOnlineCannotRestartACertainFailure() =
+		runTest {
+			val player = playing("a")
+			backend.fire(CanonicalBackendEvent.ERROR, EngineFailure("media/decode-fatal-all", 0).apply { isFinal = true })
+			runCurrent()
+			player.bridge.onNetworkRestored()
+			runCurrent()
+			assertEquals(1, backend.loadedUrls.size)
+			assertEquals(PlayState.PAUSED, player.playState())
+		}
+
+	@Test
+	fun aRestoredLineReopensTheFailedTitleAtItsLastPosition() =
+		runTest {
+			val player = playing("a")
+			backend.currentTimeValue = 42.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			backend.currentTimeValue = 0.0
+			assertEquals(TransportPlaybackState.STOPPED, system.lastState)
+			player.bridge.onNetworkRestored()
+			runCurrent()
+			assertEquals(listOf("pause", "itemFailed a", "play"), said)
+			val restart = backend.loadedOptions.last()
+			assertEquals(42_000L, restart.startPositionMs)
+			assertEquals(PlayState.PLAYING, player.playState())
+			assertEquals(TransportPlaybackState.PLAYING, system.lastState)
+			assertEquals(null, system.playbackError)
+			assertEquals(PlayerPhase.PLAYING, player.phase())
+		}
+
+	@Test
+	fun playAfterAFailureHalfwayGoesOnWhereTheTitleStopped() =
+		runTest {
+			val player = playing("a")
+			backend.currentTimeValue = 42.0
+			backend.fire(CanonicalBackendEvent.TIME_UPDATE)
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			backend.currentTimeValue = 0.0
+			player.play()
+			val restart = backend.loadedOptions.last()
+			assertEquals(42_000L, restart.startPositionMs)
+			assertEquals(PlayState.PLAYING, player.playState())
+		}
+
+	@Test
+	fun anEngineThatPlaysOnByItselfSaysPlayAgain() =
+		runTest {
+			playing("a")
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			assertEquals(0, backend.stopCount)
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			assertEquals(listOf("pause", "itemFailed a", "play"), said)
+		}
+
+	@Test
+	fun aRestoredLineLeavesTheNextTitleAlone() =
+		runTest {
+			val player = playing("a", "b")
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			player.bridge.onNetworkRestored()
+			player.next()
+			val loads = backend.loadedUrls.toList()
+			runCurrent()
+			assertEquals(loads, backend.loadedUrls)
+			player.bridge.onNetworkRestored()
+			runCurrent()
+			assertEquals(loads, backend.loadedUrls)
+		}
+
+	@Test
+	fun pausingAfterTheFailureWithdrawsRecovery() =
+		runTest {
+			val player = playing("a")
+			backend.fire(CanonicalBackendEvent.ERROR, outage())
+			runCurrent()
+			player.pause()
+			player.bridge.onNetworkRestored()
+			backend.fire(CanonicalBackendEvent.PLAYING)
+			runCurrent()
+			assertEquals(PlayState.PAUSED, player.playState())
+			assertEquals(1, backend.loadedUrls.size)
+		}
+}
 
 // itemFailed fires once for every item that fails to start, as on the web trio:
 // a backend rejection, a missing url, a throw while resolving the url, and the
@@ -275,20 +408,6 @@ class ItemFailedTest {
 			val current = rig.player.context.queue
 			assertEquals("b", current.current()?.id)
 			assertEquals(PlayState.PLAYING, rig.player.context.playState)
-		}
-
-	@Test
-	fun aLineThatComesBackSaysPlayAgain() =
-		runTest {
-			val rig = playing("a")
-			val outage = EngineFailure(STALLED_CODE, 0, ReasonCode.NETWORK_UNREACHABLE)
-			outage.isFinal = true
-			rig.backend.fire(CanonicalBackendEvent.ERROR, outage)
-			pump()
-			assertEquals(0, rig.backend.stopCount)
-			rig.backend.fire(CanonicalBackendEvent.PLAYING)
-			rig.backend.fire(CanonicalBackendEvent.PLAYING)
-			assertEquals(listOf("pause", "itemFailed a", "play"), rig.said)
 		}
 
 	@Test

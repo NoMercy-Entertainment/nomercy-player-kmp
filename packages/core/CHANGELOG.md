@@ -25,6 +25,10 @@ than any other during this campaign, and it is not covered below.
 
 ## [Unreleased]
 
+- Pausing while the first title opens still lets the player report when it is ready.
+- Rapid skips count from the last requested position.
+- A title interrupted by a lost connection resumes at its position when the network returns.
+- Pressing play after a title failed halfway goes on where it stopped.
 - The player reports playPending so controls offer Pause while a title opens for playback.
 - Set the skip distance at setup or during playback, including on the lock screen.
 

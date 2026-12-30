@@ -112,6 +112,22 @@ class PlayPendingTest {
 		}
 
 	@Test
+	fun pausingTheFirstPlayStillReportsReadyOnce() =
+		runTest {
+			val player = ComposedPlayer(backend, scope = backgroundScope)
+			player.setup()
+			player.queue(items("a"))
+			var ready = 0
+			player.on(CoreEvents.MediaReady) { ready++ }
+			val opening = launch(start = CoroutineStart.UNDISPATCHED) { player.play() }
+			player.togglePlayback()
+			finish(opening)
+			backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			assertEquals(1, ready)
+			assertEquals(0, backend.playCount)
+		}
+
+	@Test
 	fun pendingEndsBeforePlayAndPlaying() =
 		runTest {
 			val job = opening()

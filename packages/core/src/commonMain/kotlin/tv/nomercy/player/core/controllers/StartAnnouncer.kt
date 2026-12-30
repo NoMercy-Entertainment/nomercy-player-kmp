@@ -22,8 +22,6 @@ internal class StartAnnouncer(
 	var hasFirstFrame: Boolean = false
 		private set
 
-	private var hasToldPlaying: Boolean = false
-
 	// Where the playhead stood when the engine said playing; null when nothing waits.
 	private var heldAt: Double? = null
 
@@ -34,7 +32,6 @@ internal class StartAnnouncer(
 
 	fun newItem() {
 		hasFirstFrame = false
-		hasToldPlaying = false
 		heldAt = null
 		ctx.isOpening = true
 	}
@@ -104,17 +101,15 @@ internal class StartAnnouncer(
 
 	private fun tellHeldPlaying() {
 		heldAt = null
-		hasToldPlaying = true
 		// Ready is heard before playing, also when play was asked while the item loaded.
 		ctx.isOpening = false
 		sayReady()
 		ctx.emit(CoreEvents.Playing, Unit)
 	}
 
-	// A start that was asked for is ready once it is heard from, just before `playing` is told.
+	// A paused title can become ready without ever producing a frame.
 	private fun sayReady() {
 		if (!ctx.isReadyOwed || ctx.isOpening) return
-		if (ctx.playState == PlayState.PLAYING && !hasToldPlaying) return
 
 		ctx.isReadyOwed = false
 		ctx.emit(CoreEvents.MediaReady, Unit)

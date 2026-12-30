@@ -48,7 +48,7 @@ class MediaReadyTest {
 	}
 
 	// An engine that answers load() at once and reads the file afterwards, as the real ones do.
-	private class OpeningBackend : FakeMediaBackend() {
+	private open class OpeningBackend : FakeMediaBackend() {
 		override suspend fun load(
 			url: String,
 			opts: LoadOptions,
@@ -56,6 +56,34 @@ class MediaReadyTest {
 			fire(CanonicalBackendEvent.LOAD_START)
 		}
 	}
+
+	@Test
+	fun pausingAfterCanPlayNeedsNoSecondPauseFromTheEngine() =
+		runTest {
+			val engine =
+				object : OpeningBackend() {
+					override suspend fun play() = fire(CanonicalBackendEvent.CAN_PLAY)
+
+					override fun pause() = Unit
+				}
+			val rig = rig(engine)
+			rig.player.play()
+			rig.player.pause()
+			assertEquals(listOf("ready"), rig.order)
+		}
+
+	@Test
+	fun refusingPlayLeavesEachOpenedQueueTitleReadyOnce() =
+		runTest {
+			val rig = rig(OpeningBackend())
+			rig.player.on(CoreEvents.BeforePlay) { it.preventDefault() }
+			rig.player.item("a", true)
+			rig.backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			rig.player.next()
+			rig.backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			rig.backend.fire(CanonicalBackendEvent.CAN_PLAY)
+			assertEquals(listOf("ready", "ready"), rig.order)
+		}
 
 	@Test
 	fun readyWaitsForTheLengthOfTheItem() =

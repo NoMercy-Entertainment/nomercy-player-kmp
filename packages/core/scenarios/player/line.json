@@ -43,6 +43,7 @@
       "id": "line/comes-back-after-giving-up",
       "promise": "When the picture plays on after the player gave up, the player says that it plays again.",
       "players": ["video"],
+      "needs": ["scripted_engine"],
       "fault": "playlist-late-error",
       "queue": ["stream"],
       "steps": [
@@ -196,6 +197,7 @@
       "id": "line/start-retry-silent",
       "promise": "When the first try to start fails and a next try works, the player never says the item failed.",
       "players": ["video"],
+      "needs": ["scripted_engine"],
       "history": ["line-start/failed-start-reported-before-retry"],
       "fault": "busy-with-wait",
       "queue": ["stream"],
@@ -210,6 +212,20 @@
         "never": ["error", "itemFailed"],
         "state": { "playing": true, "item": "stream" },
         "opened": ["stream", "stream"]
+      }
+    },
+    {
+      "id": "line/busy-server-starts-silently",
+      "promise": "A server that is busy at the start is asked again, and the viewer hears of no failure.",
+      "players": ["video"],
+      "needs": ["real_engine"],
+      "fault": "busy-with-wait",
+      "queue": ["stream"],
+      "steps": [{ "call": "play" }, { "engine": "ready" }],
+      "then": {
+        "events": [{ "name": "playing" }],
+        "never": ["error", "itemFailed"],
+        "state": { "playing": true, "item": "stream" }
       }
     },
     {

@@ -295,30 +295,13 @@ internal class FailureRecovery(
 		return true
 	}
 
-	/**
-	 * The connection came back.
-	 *
-	 * A drop longer than the retry budget spends every attempt against a
-	 * network that is not there, escalates, and then nothing happens when the
-	 * network returns — the viewer is left on an error over a working
-	 * connection, and their only move is to leave the screen and come back.
-	 * Filed as "the native player does not handle network interruptions
-	 * gracefully".
-	 *
-	 * The budget is forgiven first: those attempts failed for a reason that has
-	 * since gone away, and holding them against the stream would mean one bad
-	 * tunnel costs the rest of the film its recovery.
-	 */
+	// A failed engine can already report zero. Keep the last position the viewer saw.
 	fun networkRestored() {
+		if (!ctx.loadFailed || !ctx.canResume) return
 		policy.progressed()
 		val item: PlaylistItem = reloadTarget() ?: return
-
-		val resumeAtMs: Long =
-			((ctx.backend?.currentTime() ?: 0.0) * MS_PER_SECOND)
-				.toLong()
-				.coerceAtLeast(0L)
-
-		scheduleReload(item, resumeAtMs, 0L)
+		val resumeAtMs = (ctx.internalCurrentTime * MS_PER_SECOND).toLong().coerceAtLeast(0L)
+		scheduleReload(item, resumeAtMs, 0L, restored = true)
 	}
 
 	// One reload waits at a time. It is dropped when the viewer loaded, skipped
@@ -328,6 +311,7 @@ internal class FailureRecovery(
 		item: PlaylistItem,
 		resumeAtMs: Long,
 		wait: Long,
+		restored: Boolean = false,
 		before: suspend () -> Unit = {},
 	) {
 		pending?.cancel()
@@ -336,25 +320,29 @@ internal class FailureRecovery(
 			scope?.launch {
 				if (wait > 0L) delay(wait)
 				before()
-				if (stillWanted(item, loadsAtSchedule)) reload(item, resumeAtMs)
+				if (stillWanted(item, loadsAtSchedule, restored)) reload(item, resumeAtMs, restored)
 			}
 	}
 
 	private fun stillWanted(
 		item: PlaylistItem,
 		loadsAtSchedule: Int,
-	): Boolean =
-		!ctx.loadFailed &&
-			ctx.loadsRequested == loadsAtSchedule &&
+		restored: Boolean,
+	): Boolean {
+		if (ctx.loadFailed != restored) return false
+		if (restored && !ctx.canResume) return false
+		return ctx.loadsRequested == loadsAtSchedule &&
 			ctx.playState != PlayState.STOPPED &&
 			reloadTarget()?.id == item.id
+	}
 
 	private suspend fun reload(
 		item: PlaylistItem,
 		resumeAtMs: Long,
+		restored: Boolean,
 	) {
 		// Read before the load: an engine that loads stops first and says so.
-		val shouldPlay: Boolean = ctx.playState == PlayState.PLAYING
+		val shouldPlay: Boolean = restored || ctx.playState == PlayState.PLAYING
 		try {
 			ctx.loadAgain(item, LoadOptions(startPositionMs = resumeAtMs, autoplay = shouldPlay), LoadKind.SAME_SOURCE)
 		} catch (cause: CancellationException) {
@@ -435,9 +423,14 @@ internal suspend fun PlayerContext.loadAgain(
 	opts: LoadOptions,
 	kind: LoadKind,
 ): Boolean {
-	val isLoaded: Boolean = loadQuietly(item, opts, kind)
-	val isStillWanted: Boolean = opts.autoplay && phase != PlayerPhase.PAUSED
-	if (isLoaded && isStillWanted) backend?.play()
+	val asked = halts
+	val returning = loadFailed && canResume
+	val isLoaded: Boolean = loadSource(item, opts, kind)
+	val isStillWanted: Boolean = opts.autoplay && asked == halts
+	if (isLoaded && isStillWanted) {
+		if (returning) transitionPhase(PlayerPhase.STARTING)
+		if (phase != PlayerPhase.PAUSED) backend?.play()
+	}
 	return isLoaded
 }
 

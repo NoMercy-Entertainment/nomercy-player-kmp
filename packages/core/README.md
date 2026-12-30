@@ -25,6 +25,15 @@ the second argument. App translations take priority over the built-in sentences.
 Run `node tools/generate-error-text.mjs WEB_ROOT --check` from the repository root to compare
 the native tables with the web player checkout. Omit `--check` to regenerate both files.
 
+## After a connection failure
+
+ExoPlayer needs a new prepare or load after a fatal playback error.
+On Android the default network monitor reports when the connection returns.
+The player reopens a title interrupted during playback at its last reported position.
+Pausing or leaving the title cancels that recovery.
+Apple and desktop use a static monitor by default. If the engine cannot resume
+on its own, supply a network monitor or call `play()` to retry.
+
 ## Cast: the item follows now-playing
 
 While a cast session plays this player's own media, the `cast-sender` plugin

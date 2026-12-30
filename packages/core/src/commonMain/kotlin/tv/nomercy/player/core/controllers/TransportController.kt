@@ -33,6 +33,8 @@ import tv.nomercy.player.core.ports.LiveStreamBackend
 import tv.nomercy.player.core.ports.LoadOptions
 import tv.nomercy.player.core.ports.factsContext
 
+private const val MILLIS_PER_SECOND = 1_000.0
+
 // Play, pause, stop, and moving between items.
 //
 // Every action follows the same five steps: refuse if the player is not in a
@@ -63,10 +65,7 @@ public class TransportController(
 		if (!allowed(CoreEvents.BeforePlay, opts, CoreEvents.PlayPrevented)) return
 		if (asked != ctx.halts || !waitForOpenLoad(opts)) return
 
-		val start: LoadStart = loadCurrentItemIfTheEngineHasNothing()
-		if (start == LoadStart.REFUSED || asked != ctx.halts) return
-		// Before the engine is told to play: ready is heard before playing.
-		if (start == LoadStart.LOADED) ctx.announceReady()
+		if (!loadCurrentItemIfTheEngineHasNothing() || asked != ctx.halts) return
 		startPlayback(opts)
 	}
 
@@ -116,28 +115,23 @@ public class TransportController(
 		return isWanted && ctx.loadedItemId != null
 	}
 
-	// queue(items) then play() plays the first item. Without this the engine is
-	// told to play with nothing loaded and the viewer gets silence and a running
-	// clock, which is the hardest kind of bug to report.
-	//
-	// Answers whether it loaded, because the caller owes the readiness
-	// announcement for a load it caused and must not make one for a track that
-	// was already in the engine.
-	private suspend fun loadCurrentItemIfTheEngineHasNothing(): LoadStart {
-		if (ctx.loadedItemId != null) return LoadStart.NOT_NEEDED
+	private suspend fun loadCurrentItemIfTheEngineHasNothing(): Boolean {
+		if (ctx.loadedItemId != null) return true
 		if (ctx.queue.length() > 0 && ctx.queue.currentIndex() < 0) ctx.queue.setCurrent(0)
 		val item: PlaylistItem? = ctx.playbackItem
-		if (item == null) return if (ctx.phase == PlayerPhase.STOPPED) LoadStart.REFUSED else LoadStart.NOT_NEEDED
-		return if (ctx.loadQuietly(item, playWhenReady = true)) LoadStart.LOADED else LoadStart.REFUSED
+		if (item == null) return ctx.phase != PlayerPhase.STOPPED
+		// A title that failed halfway goes on where it stopped.
+		val seconds = if (item.id == ctx.playedItemId) ctx.internalCurrentTime else 0.0
+		val place = LoadOptions(startPositionMs = (seconds * MILLIS_PER_SECOND).toLong())
+		return ctx.loadSource(item, place, playWhenReady = true)
 	}
-
-	private enum class LoadStart { NOT_NEEDED, LOADED, REFUSED }
 
 	public suspend fun pause(opts: ActionOptions = ActionOptions()) {
 		ctx.assertReady()
 		if (!allowed(CoreEvents.BeforePause, opts, CoreEvents.PausePrevented)) return
 
 		ctx.halts++
+		ctx.canResume = false
 		ctx.playState = PlayState.PAUSED
 		ctx.playPending = false
 		ctx.transitionPhase(PlayerPhase.PAUSED)
@@ -337,7 +331,13 @@ public class TransportController(
 			ctx.internalCurrentTime = resolved
 			ctx.emit(CoreEvents.Seek, SeekPosition(resolved, opts.source))
 			ctx.offers?.seek(resolved)
-			ctx.backend?.currentTime(resolved)
+			ctx.backend?.let { engine ->
+				val previous = engine.currentTime()
+				val settled = ctx.seekPosition.current == null && previous == resolved
+				val request = ctx.seekPosition.begin(resolved, from = previous)
+				engine.currentTime(resolved)
+				if (engine.currentTime() != previous || settled) ctx.seekPosition.finish(request)
+			}
 		}
 		ctx.emit(CoreEvents.Seeked, SeekPosition(resolved, opts.source))
 		return true
@@ -363,8 +363,7 @@ public class TransportController(
 		run?.tried?.add(item.id)
 		val handler: (suspend (EngineFailure) -> Boolean)? = run?.let { { failure -> answer(it, failure) } }
 		val asked: Int = ctx.halts
-		if (!ctx.loadQuietly(item, load, playWhenReady = true, onFailure = handler)) return
-		ctx.announceReady()
+		if (!ctx.loadSource(item, load, playWhenReady = true, onFailure = handler)) return
 		if (asked == ctx.halts) play(opts)
 	}
 

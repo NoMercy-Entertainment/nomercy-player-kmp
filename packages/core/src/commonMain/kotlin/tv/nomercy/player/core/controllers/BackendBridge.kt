@@ -338,16 +338,17 @@ public class BackendBridge(
 
 	private fun attachPositionUpdates(backend: MediaBackend) {
 		listen(backend, CanonicalBackendEvent.TIME_UPDATE) {
-			// Between an advance and the incoming item's mount this engine is
-			// still holding the outgoing one. Publishing its position here
-			// hands every listener the previous item's position stamped with
-			// the new item's identity.
-			if (!ctx.mediaIsStale() && !finishAtGap(backend)) publishPosition(backend)
+			// A delayed tick may belong to the previous title or an earlier seek.
+			val time = backend.currentTime()
+			val current = !ctx.mediaIsStale() && ctx.seekPosition.accepts(time)
+			if (current && !finishAtGap(backend)) publishPosition(backend, time)
 		}
 	}
 
-	private fun publishPosition(backend: MediaBackend) {
-		val time: Double = backend.currentTime()
+	private fun publishPosition(
+		backend: MediaBackend,
+		time: Double,
+	) {
 		val duration: Double = backend.publicDuration()
 		ctx.internalCurrentTime = time
 		if (duration.isALength()) ctx.internalDuration = duration
