@@ -47,6 +47,8 @@ internal class MpvSoftwareRenderer(
 	private var sink: VideoFrameSink? = null
 	private var preparing = false
 
+	@Volatile var holdAt: Double? = null
+
 	val attached: Boolean get() = sink != null
 
 	fun attach(target: VideoFrameSink) {
@@ -129,9 +131,17 @@ internal class MpvSoftwareRenderer(
 			bus.emit(BackendEvents.STREAM_ERROR, mpv.mpv_error_string(result))
 			return
 		}
+		if (pastCut()) return
 		val source = buffer.getByteBuffer(0, bytes)
 		target.display(if (geometry.rotated) turn(source, geometry) else source)
 		drawn()
+	}
+
+	// Rendering runs faster than time events. Check the decoded clock, never a pending seek target.
+	private fun pastCut(): Boolean {
+		val end = holdAt ?: return false
+		val position = property("time-pos")?.toDoubleOrNull() ?: return true
+		return position >= end
 	}
 
 	private fun turn(

@@ -156,6 +156,7 @@ public class MpvVideoBackend internal constructor(
 			Thread(runnable, "nomercy-mpv-poll").apply { isDaemon = true }
 		},
 ) : VideoBackend,
+	PictureBoundary,
 	FrameSourceBackend,
 	RecoveryLimited {
 	public constructor() : this(LibMpv.load())
@@ -394,6 +395,10 @@ public class MpvVideoBackend internal constructor(
 	private fun startFile(address: String) {
 		mpv.mpv_command(handle, arrayOf("loadfile", address, "replace", null))
 		preparing = false
+	}
+
+	override fun holdPictureAt(seconds: Double?) {
+		renderer.holdAt = seconds
 	}
 
 	override suspend fun play() {

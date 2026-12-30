@@ -182,23 +182,42 @@ class KnownSubtitlePlaybackTest {
 
 	// subtitles/forced-follow
 	@Test
-	fun forcedSignsFollowAudioWhileOrdinarySubtitlesAreOff() =
+	fun forcedSignsFollowAudioInAutomaticMode() =
+		runTest {
+			assertEquals(listOf(signs, null), switchAudio(manualOff = false))
+		}
+
+	@Test
+	fun manualOffKeepsForcedSignsOffWhenAudioChanges() =
+		runTest {
+			assertEquals(listOf(null, null), switchAudio(manualOff = true))
+		}
+
+	@Test
+	fun signsMatchTheOpeningSoundTrackBeforeAnySwitch() =
 		runTest {
 			val playback = CaptionPlayback(this)
-			val signs = SubtitleTrack("signs", "fr", "Forced", forced = true)
-			val french = AudioTrack("dub", "fr", "French")
-			val original = AudioTrack("original", "ja", "Original")
+			playback.backend.audio = listOf(french)
 			playback.backend.subtitleTracks = listOf(signs)
-			playback.backend.audio = listOf(original, french)
 			playback.start()
-			playback.select(null)
-			val selected =
-				listOf(french, original).map { track ->
-					playback.player.audioTrack(track)
-					playback.drain()
-					assertEquals(track, playback.player.audioTrack())
-					playback.player.subtitle()
-				}
-			assertEquals(listOf(signs, null), selected)
+			assertEquals(signs, playback.player.subtitle())
 		}
+
+	private val signs = SubtitleTrack("signs", "fr", "Forced", forced = true)
+	private val french = AudioTrack("dub", "fr", "French")
+
+	private suspend fun TestScope.switchAudio(manualOff: Boolean): List<SubtitleTrack?> {
+		val playback = CaptionPlayback(this)
+		val original = AudioTrack("original", "ja", "Original")
+		playback.backend.subtitleTracks = listOf(signs)
+		playback.backend.audio = listOf(original, french)
+		playback.start()
+		if (manualOff) playback.select(null)
+		return listOf(french, original).map { track ->
+			playback.player.audioTrack(track)
+			playback.drain()
+			assertEquals(track, playback.player.audioTrack())
+			playback.player.subtitle()
+		}
+	}
 }

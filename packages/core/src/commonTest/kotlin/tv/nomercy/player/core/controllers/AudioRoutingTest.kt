@@ -138,6 +138,23 @@ private class StubRouter(
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AudioRoutingTest {
 	@Test
+	fun aDeviceChangeReportsTheRefreshedOutputs() =
+		runTest {
+			val available = mutableListOf(SPEAKER)
+			val router = StubRouter(available)
+			val player =
+				ComposedPlayer(backend = FakeMediaBackend(), platform = RoutingPlatform(router), scope = backgroundScope)
+			val lists = mutableListOf<List<AudioOutput>>()
+			player.on(CoreEvents.AudioOutputsChanged) { lists.add(it.outputs) }
+			runCurrent()
+			available.add(EARBUDS)
+			router.changes.emit(Unit)
+			runCurrent()
+			assertEquals(listOf(listOf(SPEAKER, EARBUDS)), lists)
+			player.dispose()
+		}
+
+	@Test
 	fun openingThePickerIsNotADeviceSelection() =
 		runTest {
 			val router = StubRouter(listOf(SPEAKER, EARBUDS))
@@ -180,6 +197,9 @@ class AudioRoutingTest {
 			val router = StubRouter(available)
 			val engine = FakeMediaBackend()
 			val player = ComposedPlayer(backend = engine, platform = RoutingPlatform(router), scope = backgroundScope)
+			val routes = mutableListOf<String?>()
+			player.on(CoreEvents.AudioOutputChanged) { routes.add(it.deviceId) }
+			assertTrue(player.audioOutput(EARBUDS.id))
 			assertTrue(player.audioOutput(EARBUDS.id))
 			runCurrent()
 			available.remove(EARBUDS)
@@ -187,6 +207,7 @@ class AudioRoutingTest {
 			runCurrent()
 			assertEquals(SPEAKER, player.audioOutput())
 			assertEquals(0, engine.pauseCount)
+			assertEquals(listOf(EARBUDS.id, null), routes)
 		}
 
 	@Test

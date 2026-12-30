@@ -111,8 +111,9 @@ public data class ChromeState(
 	val volumeStep: Int = VOLUME_STEP,
 	val disableClickToPause: Boolean = false,
 	val liveLagSeconds: Double? = null,
+	internal val liveRange: TimeRange? = null,
 ) {
-	internal var barRange: TimeRange = TimeRange(0.0, durationSeconds)
+	internal val barRange: TimeRange get() = liveRange ?: TimeRange(0.0, durationSeconds)
 
 	public val progress: Float
 		get() = barRange.fractionAt(timeSeconds)

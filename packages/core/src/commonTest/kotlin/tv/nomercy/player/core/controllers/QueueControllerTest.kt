@@ -163,6 +163,7 @@ class QueueControllerTest {
 		rig.queue.seekToIndex(2)
 		val heard = mutableListOf<Pair<String, Int>>()
 		CoreEvents.all.forEach { key -> rig.ctx.on(key) { heard += key.name to rig.queue.index() } }
+		heard.clear()
 
 		rig.queue.edit()
 

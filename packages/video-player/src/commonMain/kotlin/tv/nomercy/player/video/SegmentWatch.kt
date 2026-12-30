@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
+import tv.nomercy.player.core.ports.PictureBoundary
 import tv.nomercy.player.video.subtitles.SidecarSubtitleCues
 
 // Watches the playhead for the end of one named region.
@@ -22,6 +23,7 @@ internal class SegmentWatch(
 	private val player: NMVideoPlayer,
 	private val scope: CoroutineScope,
 	private val channels: List<SidecarSubtitleCues>,
+	private val pictures: PictureBoundary?,
 ) {
 	private var generation: Long = 0L
 	private var watch: Subscription? = null
@@ -35,7 +37,10 @@ internal class SegmentWatch(
 		val opened: Long = generation
 		player.time(segment.startSec)
 		if (opened != generation) return
-		if (onEnd == SegmentEndBehaviour.Hold) channels.forEach { it.holdAt = segment.endTime }
+		if (onEnd == SegmentEndBehaviour.Hold) {
+			channels.forEach { it.holdAt = segment.endTime }
+			pictures?.holdPictureAt(segment.endTime)
+		}
 		var closing = false
 		watch =
 			player.on(CoreEvents.Time) { update ->
@@ -51,6 +56,7 @@ internal class SegmentWatch(
 	}
 
 	fun clear() {
+		pictures?.holdPictureAt(null)
 		channels.forEach { it.holdAt = null }
 		generation++
 		watch?.dispose()
@@ -64,8 +70,13 @@ internal class SegmentWatch(
 		if (onEnd == SegmentEndBehaviour.Loop) {
 			player.time(segment.startSec)
 		} else {
-			player.clearSegment()
-			if (onEnd == SegmentEndBehaviour.Hold) player.pause()
+			if (onEnd == SegmentEndBehaviour.Hold) {
+				player.pause()
+				watch?.dispose()
+				watch = player.on(CoreEvents.Play) { clear() }
+			} else {
+				player.clearSegment()
+			}
 		}
 	}
 }

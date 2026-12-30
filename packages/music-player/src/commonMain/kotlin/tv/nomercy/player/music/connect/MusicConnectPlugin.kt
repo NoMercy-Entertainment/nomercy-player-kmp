@@ -25,6 +25,7 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.core.player.VolumeState
 import tv.nomercy.player.core.plugin.Plugin
@@ -461,52 +462,16 @@ public open class MusicConnectPlugin(
 		loadContinuation = emptyList()
 	}
 
-	// What a load failure resolves to. Left alone, the claim this device made
-	// to the server never corrects itself: the server's own frame keeps
-	// broadcasting isPlaying=true against a position that stopped moving the
-	// moment the engine gave up, and every passive device mirrors that
-	// forever — measured live, real phone, 2026-09-07 (a 404 thirty seconds
-	// into a handoff froze the bar at ~33s for the rest of the session, and
-	// "next song" was the only thing that ever moved it again).
-	//
-	// Recovering has to reach the server, not just the local engine, so it
-	// goes through the same public transport calls a real button press
-	// uses — next() first, matching what a real next press already does
-	// against this same queue — rather than a bare local reset. Those calls
-	// are the ones whose own guard() carries the outbound command; tagging
-	// them `remote` the way every other call in this file is tagged would
-	// silence exactly the send this correction depends on, since the server
-	// does not already know this device failed.
-	//
-	// Only once NEXT itself has nowhere to go (CoreEvents.QueueExhausted,
-	// the same signal a chrome would read) does this fall back to stopping
-	// outright — the honest answer once nothing is left to try.
-	//
-	// Re-arms its own failure listeners before calling next(), rather than
-	// trusting the server's next frame to do it through applyActiveFrame.
-	// next() moves the queue cursor and loads the new track synchronously
-	// (TransportController.next -> advanceTo -> ctx.load), before the
-	// server's frame confirming that move ever arrives — so by the time it
-	// does, applyActiveFrame's heldItemId (read from player.item() at the top
-	// of that frame) already equals the frame's own item, isTrackChange reads
-	// false, and armLoadContinuation is never called for the track this
-	// recovery just moved to. A second, unrelated failure on that track would
-	// then have nothing listening for it. Measured live, real phone,
-	// 2026-09-08: recovery skipped the first failed track correctly and then
-	// froze forever on the second one, in the same session, immediately after.
+	// A nested QueueExhausted is delivered after this listener returns.
+	// Decide from the queue before requesting a skip and keep the server in sync.
 	private fun recoverFromLoadFailure() {
 		cancelLoadContinuation()
-		armFailureRecovery()
-
 		scope.launch {
-			var exhausted = false
-			val watch: Subscription = on(CoreEvents.QueueExhausted) { exhausted = true }
-			player.next(ownInitiative)
-			watch.dispose()
-
-			if (exhausted) {
-				cancelLoadContinuation()
+			if (player.peekNext() == null && player.repeatState() != RepeatState.ALL) {
 				player.stop(ownInitiative)
+			} else {
+				armFailureRecovery()
+				player.next(ownInitiative)
 			}
 		}
 	}

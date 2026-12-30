@@ -23,9 +23,12 @@ import tv.nomercy.player.core.ports.AudioOutput
 import tv.nomercy.player.core.ports.AudioOutputResult
 import tv.nomercy.player.core.ports.AudioOutputRouter
 
-internal class OutputChoice {
+internal class OutputChoice(
+	private val changed: (String?) -> Unit = {},
+) {
 	private val lock = Mutex()
 	private var playing: AudioOutput? = null
+	private var announced: String? = null
 	var id: String? = null
 		private set
 
@@ -37,7 +40,7 @@ internal class OutputChoice {
 			val result = router.choose(output)
 			if (result == AudioOutputResult.ACCEPTED) {
 				id = output
-				playing = router.current()
+				update(router.current())
 			}
 			result
 		}
@@ -45,19 +48,30 @@ internal class OutputChoice {
 	suspend fun checkLoss(
 		router: AudioOutputRouter,
 		config: PlayerConfig,
+		refreshed: (List<AudioOutput>) -> Unit = {},
 		refused: (AudioOutputResult) -> Unit = {},
 	): Boolean =
 		lock.withLock {
 			val chosen = id
-			val lost = chosen != null && router.outputs().none { it.id == chosen }
+			val outputs = router.outputs().toList()
+			refreshed(outputs)
+			val lost = chosen != null && outputs.none { it.id == chosen }
 			if (lost) {
 				id = null
 				val result = router.useDefault()
 				if (result != AudioOutputResult.ACCEPTED) refused(result)
 			}
-			playing = router.current()
+			update(router.current())
 			lost && config.audioOutputLoss == AudioOutputLoss.PAUSE
 		}
+
+	private fun update(active: AudioOutput?) {
+		playing = active
+		val deviceId = active?.takeUnless { it.isDefault && !it.isChosen }?.id
+		if (deviceId == announced) return
+		announced = deviceId
+		changed(deviceId)
+	}
 
 	fun routed(host: DeviceHost): DeviceHost =
 		object : DeviceHost by host {

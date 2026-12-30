@@ -9,10 +9,19 @@
 package tv.nomercy.player.core.events
 
 import tv.nomercy.player.core.media.PlaylistItem
+import tv.nomercy.player.core.ports.AudioOutput
 
 // One class per event whose payload is not written by hand.
 public data class ActivityPayload(
 	val active: Boolean,
+)
+
+public data class AudioOutputChangedPayload(
+	val deviceId: String? = null,
+)
+
+public data class AudioOutputsChangedPayload(
+	val outputs: List<AudioOutput>,
 )
 
 public data class AudioTrackPayload(

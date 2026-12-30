@@ -45,6 +45,10 @@ internal class AndroidAudioRouter(
 			callbackFlow {
 				val callback =
 					object : AudioDeviceCallback() {
+						override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+							trySend(Unit)
+						}
+
 						override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
 							trySend(Unit)
 						}

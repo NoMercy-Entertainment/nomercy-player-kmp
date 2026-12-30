@@ -35,6 +35,7 @@ import tv.nomercy.player.core.ports.AudioTrack
 import tv.nomercy.player.core.ports.CastSender
 import tv.nomercy.player.core.ports.Fetcher
 import tv.nomercy.player.core.ports.MediaBackend
+import tv.nomercy.player.core.ports.PictureBoundary
 import tv.nomercy.player.core.ports.Platform
 import tv.nomercy.player.core.ports.QualityLevel
 import tv.nomercy.player.core.ports.SUBTITLE_KIND_DESCRIPTIONS
@@ -77,6 +78,11 @@ internal fun matchLanguage(
 //
 // The server lists a signs or forced track ahead of the full one often enough
 // that "first track in the language" shows only the signs.
+internal fun SubtitleTrack.isForced(): Boolean {
+	val kind = subtitleKindOf(label)
+	return forced || kind == "Signs" || kind == "Forced"
+}
+
 internal fun preferFullVariant(
 	tracks: List<SubtitleTrack>,
 	matched: Int,
@@ -86,10 +92,7 @@ internal fun preferFullVariant(
 		tracks.withIndex().filter { sameLanguageTag(it.value.language, language) }
 
 	return sameLanguage.firstOrNull { subtitleKindOf(it.value.label) == "Full" }?.index
-		?: sameLanguage
-			.firstOrNull {
-				!it.value.forced && subtitleKindOf(it.value.label).let { kind -> kind != "Signs" && kind != "Forced" }
-			}?.index
+		?: sameLanguage.firstOrNull { !it.value.isForced() }?.index
 		?: matched
 }
 
@@ -256,7 +259,8 @@ public open class NMVideoPlayer(
 		SidecarSubtitleCues(this, playerScope) { getPlugin("ass-subtitles") != null }
 	private val descriptionCues: SidecarSubtitleCues =
 		SidecarSubtitleCues(this, playerScope, CoreEvents.DescriptionCue)
-	private val segments = SegmentWatch(this, playerScope, listOf(sidecarCues, descriptionCues))
+	private val segments =
+		SegmentWatch(this, playerScope, listOf(sidecarCues, descriptionCues), backend as? PictureBoundary)
 
 	// Puts a backend in front of the current one and returns the undo; the cast sender's seam (web `_wrapBackend`).
 	internal fun wrapBackend(wrap: (VideoBackend) -> VideoBackend): () -> Unit {
@@ -318,6 +322,9 @@ public open class NMVideoPlayer(
 		// are there. Latched per item, so an engine that reports correctly the
 		// first time does not announce twice.
 		context.on(CoreEvents.Duration) { announceEngineLists() }
+		context.on(CoreEvents.AudioTrack) {
+			playerScope.launch(start = CoroutineStart.UNDISPATCHED) { trackDefaults.followAudio() }
+		}
 		context.on(CoreEvents.Subtitle) { change ->
 			if (!queue.isItemSubtitleAnnouncement(change) && isViewerSubtitle(subtitle())) {
 				trackDefaults.subtitlePreference = viewerAsk
@@ -509,7 +516,7 @@ public open class NMVideoPlayer(
 
 	public fun thumbnailAt(timeSeconds: Double): SpriteCue? = itemSources.thumbnails.lookup(timeSeconds)
 
-	public fun clearThumbnails(): Unit = itemSources.thumbnails.clear()
+	internal fun clearThumbnails(): Unit = itemSources.thumbnails.clear()
 
 	@Deprecated("Supply subtitleRenderer, chapterSource and subtitleStyleStore in PlayerConfig")
 	public suspend fun setup(

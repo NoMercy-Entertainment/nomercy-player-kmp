@@ -87,7 +87,7 @@ internal fun NMVideoPlayer.adoptItemChapters(
 	source: ChapterProvider?,
 	scope: CoroutineScope,
 ): Job? {
-	val current: VideoPlaylistItem = item() as? VideoPlaylistItem ?: return null
+	val current: VideoPlaylistItem = queue.item() as? VideoPlaylistItem ?: return null
 	val file: String? = current.chapterFile
 	val useInline: Boolean = current.chapters.isNotEmpty() || file == null
 	if (source == null && useInline) {
@@ -97,7 +97,7 @@ internal fun NMVideoPlayer.adoptItemChapters(
 	if (chapters().isNotEmpty()) chapters(emptyList())
 	return scope.launch {
 		val loaded: List<Chapter> = loadChapters(current, source, file)
-		if (isActive && item() === current) chapters(loaded)
+		if (isActive && queue.item() === current) chapters(loaded)
 	}
 }
 

@@ -23,9 +23,14 @@ class ChromeTranslationsTest {
 			val actions = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.play").split(" / ")
 			assertEquals(actions, listOf(labels.play, labels.pause), locale)
 			assertTrue(labels.play != labels.pause, locale)
+			val sound = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.mute").split(" / ")
+			assertEquals(sound, listOf(labels.mute, labels.unmute), locale)
+			assertTrue(labels.mute != labels.unmute, locale)
 		}
 		assertEquals("Play", tvChromeStrings("en").play)
 		assertEquals("Pause", tvChromeStrings("en").pause)
+		assertEquals("Mute", tvChromeStrings("en").mute)
+		assertEquals("Unmute", tvChromeStrings("en").unmute)
 	}
 
 	@Test

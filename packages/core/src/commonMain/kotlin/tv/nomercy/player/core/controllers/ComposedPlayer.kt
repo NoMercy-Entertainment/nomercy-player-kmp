@@ -42,6 +42,8 @@ import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.ScopeKind
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.errors.resourceError
+import tv.nomercy.player.core.events.AudioOutputChangedPayload
+import tv.nomercy.player.core.events.AudioOutputsChangedPayload
 import tv.nomercy.player.core.events.AudioTrackPayload
 import tv.nomercy.player.core.events.AudioTrackPreventedPayload
 import tv.nomercy.player.core.events.AudioTrackStatePayload
@@ -431,7 +433,8 @@ public open class ComposedPlayer(
 	private var configuration: PlayerConfig = PlayerConfig()
 	private var configuredRouter: AudioOutputRouter? = null
 	private var router: AudioOutputRouter? = platform.audioOutput
-	private val outputChoice = OutputChoice()
+	private val outputChoice =
+		OutputChoice { deviceId -> context.emit(CoreEvents.AudioOutputChanged, AudioOutputChangedPayload(deviceId)) }
 	private val deviceWatch =
 		DeviceWatch(
 			context,
@@ -932,9 +935,17 @@ public open class ComposedPlayer(
 		return result
 	}
 
-	private suspend fun checkOutput() {
+	private suspend fun checkOutput(outputsChanged: Boolean = false) {
 		val output = router ?: return
-		val shouldPause = outputChoice.checkLoss(output, configuration) { outputResult(it) }
+		val shouldPause =
+			outputChoice.checkLoss(
+				output,
+				configuration,
+				refreshed = { outputs ->
+					if (outputsChanged) context.emit(CoreEvents.AudioOutputsChanged, AudioOutputsChangedPayload(outputs))
+				},
+				refused = { outputResult(it) },
+			)
 		val active = context.playState == PlayState.PLAYING || context.playState == PlayState.LOADING
 		if (shouldPause && active) {
 			pause(ActionOptions(source = ActionSource.AUDIO_FOCUS))
@@ -1396,7 +1407,7 @@ public open class ComposedPlayer(
 
 	// Also the PluginHost seam a plugin installed mid-playback reads to find
 	// out what it missed. Same answer to both callers by construction.
-	override fun item(): PlaylistItem? = queue.item()
+	override fun item(): PlaylistItem? = queue.item()?.snapshot()
 
 	override fun sourceUrl(item: PlaylistItem): String? = context.sourceUrl(item)
 

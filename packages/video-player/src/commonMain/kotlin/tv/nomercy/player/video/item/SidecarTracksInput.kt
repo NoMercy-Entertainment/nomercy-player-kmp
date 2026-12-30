@@ -27,6 +27,9 @@ internal class SidecarTrackedItem(
 	base: VideoPlaylistItem,
 	tracks: SidecarTracksInput,
 ) : VideoPlaylistItem by base {
+	// Delegating this call would discard the replacement files and return the original item.
+	override fun snapshot(): VideoPlaylistItem = this
+
 	override val subtitles: List<SubtitleTrack> = tracks.subtitles
 	override val chapters: List<Chapter> = tracks.chapters
 	override val chapterFile: String? = tracks.chapterFile

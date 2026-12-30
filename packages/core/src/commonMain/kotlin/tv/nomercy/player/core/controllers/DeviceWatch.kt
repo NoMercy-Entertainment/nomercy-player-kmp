@@ -11,6 +11,7 @@ package tv.nomercy.player.core.controllers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import tv.nomercy.player.core.device.DeviceHost
@@ -28,7 +29,7 @@ internal class DeviceRules(
 	/** May this player move now? True: the one that plays is a "no". */
 	val moves: (isRefused: Boolean) -> Boolean,
 	val changed: suspend () -> Unit,
-	val checkOutput: suspend () -> Unit,
+	val checkOutput: suspend (Boolean) -> Unit,
 )
 
 /** Asks the device again when its screen, sound output or heat changes, and moves on in the offer. */
@@ -55,12 +56,12 @@ internal class DeviceWatch(
 		review?.cancel()
 		host = next
 		router = output
-		val sources = listOfNotNull(next?.changes(), output?.changes())
+		val sources = listOfNotNull(next?.changes()?.map { false }, output?.changes()?.map { true })
 		if (sources.isEmpty()) return
 		listening =
 			scope.launch {
-				sources.merge().collect {
-					rules.checkOutput()
+				sources.merge().collect { outputsChanged ->
+					rules.checkOutput(outputsChanged)
 					reconsider()
 				}
 			}

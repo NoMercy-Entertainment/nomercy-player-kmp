@@ -23,10 +23,11 @@ class RestBufferJvmTest {
 	// line/forward-limit
 	@Test
 	fun aLiveBufferSettlesNearTheRequestedLead() =
-		playback(mapOf("demuxer-lavf-o" to "live_start_index=0")) {
+		playback {
 			segments()
 			val playlist = directory.resolve("film.m3u8")
-			playlist.writeText(playlist.readText().replace("#EXT-X-ENDLIST", ""))
+			val broadcast = playlist.readText().replace("#EXT-X-ENDLIST", "")
+			playlist.writeText(broadcast.replace("#EXTM3U", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=0,PRECISE=YES"))
 			val target = 3.0
 			engine.setLiveSync(LiveSyncOptions(forwardBuffer = target))
 			RestStream(directory).use { stream ->

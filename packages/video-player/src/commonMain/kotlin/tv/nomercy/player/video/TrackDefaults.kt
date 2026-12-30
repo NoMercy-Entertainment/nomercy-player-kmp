@@ -22,7 +22,7 @@ internal class TrackDefaults(
 		val config: PlayerConfig = player.options()
 		val choice = subtitlePreference
 		if (choice == null) {
-			config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+			config.defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) } ?: followAudio()
 		} else {
 			val matched = matchingSubtitle(choice.track)
 			if (matched != player.subtitle()) ownSubtitle(matched)
@@ -36,16 +36,26 @@ internal class TrackDefaults(
 		if (tracks[index].id != player.audioTrack()?.id) player.audioTrack(tracks[index])
 	}
 
+	suspend fun followAudio() {
+		val current = player.subtitle()
+		if (subtitlePreference != null || player.options().defaultSubtitleLanguage != null) return
+		if (current != null && !current.isForced()) return
+		val language = player.audioTrack()?.language ?: return
+		val signs = player.subtitles().filter { it.isForced() }
+		val matching = matchLanguage(signs.map { it.language }, language)?.let(signs::get)
+		if (matching != current) ownSubtitle(matching)
+	}
+
 	suspend fun chooseSubtitleAgain(chosen: SubtitleTrack?) {
 		val choice = subtitlePreference
 		val isTurnedOff: Boolean = choice != null && choice.track == null
 		if (chosen == null && isTurnedOff) return
 
-		val again: SubtitleTrack? = matchingSubtitle(choice?.track ?: chosen)
+		val again: SubtitleTrack? = matchingSubtitle(choice?.track ?: chosen?.takeUnless { it.isForced() })
 		if (again != null) return ownSubtitle(again)
 
 		if (chosen != null) ownSubtitle(null)
-		player.options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) }
+		player.options().defaultSubtitleLanguage?.let { wanted -> applyDefaultSubtitle(wanted) } ?: followAudio()
 	}
 
 	private fun matchingSubtitle(track: SubtitleTrack?): SubtitleTrack? =

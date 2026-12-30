@@ -28,6 +28,12 @@ public object CoreEvents {
 	 */
 	public val Activity: EventKey<ActivityPayload> = EventKey("activity")
 
+	/** The active output changed. Null means the system default. */
+	public val AudioOutputChanged: EventKey<AudioOutputChangedPayload> = EventKey("audioOutput:changed")
+
+	/** A device change refreshed the list of audio outputs. */
+	public val AudioOutputsChanged: EventKey<AudioOutputsChangedPayload> = EventKey("audioOutputs:changed")
+
 	/** The active audio track changed. */
 	public val AudioTrack: EventKey<AudioTrackPayload> = EventKey("audioTrack")
 
@@ -613,6 +619,8 @@ public object CoreEvents {
 	public val all: List<EventKey<*>> =
 		listOf(
 			Activity,
+			AudioOutputChanged,
+			AudioOutputsChanged,
 			AudioTrack,
 			AudioTrackPrevented,
 			AudioTrackState,

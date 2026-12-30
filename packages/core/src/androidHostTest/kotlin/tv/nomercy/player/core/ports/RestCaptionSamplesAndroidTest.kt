@@ -51,7 +51,11 @@ class RestCaptionSamplesAndroidTest {
 		style.putInt(-1)
 		val sample = byteArrayOf(0, 4) + "Stay".encodeToByteArray() + box("styl", style.array())
 		withDecoder(MimeTypes.APPLICATION_TX3G) { decoder ->
-			read(decoder, sample, SECOND) { output -> assertEquals(listOf("Stay"), lines(output, SECOND)) }
+			read(decoder, sample, SECOND) { output ->
+				val cue = ExoCueMapper.cuesOf(output.getCues(SECOND)).single()
+				assertEquals("Stay", cue.plainText)
+				assertEquals("<b>Stay</b>", cue.text)
+			}
 		}
 	}
 

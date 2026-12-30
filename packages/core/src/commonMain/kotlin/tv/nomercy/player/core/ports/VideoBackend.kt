@@ -11,6 +11,11 @@ package tv.nomercy.player.core.ports
 import tv.nomercy.player.core.device.MeasuredMemory
 import tv.nomercy.player.core.device.VideoCodec
 
+/** An engine that can withhold pictures at an exclusive clip end between clock updates. */
+public interface PictureBoundary {
+	public fun holdPictureAt(seconds: Double?)
+}
+
 /** In bits per second. */
 public const val DEFAULT_START_BITRATE_LIMIT: Int = 5_000_000
 

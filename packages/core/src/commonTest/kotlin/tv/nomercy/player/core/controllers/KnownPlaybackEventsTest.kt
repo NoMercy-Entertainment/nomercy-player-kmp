@@ -19,6 +19,7 @@ import tv.nomercy.player.testing.FakeMediaBackend
 import tv.nomercy.player.testing.TestItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 class KnownPlaybackEventsTest {
@@ -34,11 +35,13 @@ class KnownPlaybackEventsTest {
 			}
 		}
 
-	private class EditableFilm(
+	private data class EditableFilm(
 		override val id: String,
 		override val url: String,
 		override var title: String?,
-	) : PlaylistItem
+	) : PlaylistItem {
+		override fun snapshot(): EditableFilm = copy()
+	}
 
 	// events-and-options/config-copy
 	@Test
@@ -51,7 +54,8 @@ class KnownPlaybackEventsTest {
 
 			val description = assertNotNull(player.item())
 			assertEquals("Lake", description.title)
-			if (description is EditableFilm) description.title = "Hill"
+			assertIs<EditableFilm>(description)
+			description.title = "Hill"
 
 			assertEquals("Lake", player.item()?.title)
 		}

@@ -40,6 +40,14 @@ class KnownLiveReadoutTest {
 			assertEquals("-0:15", player.readout())
 		}
 
+	@Test
+	fun copyingTheControlsKeepsTheBroadcastWindow() =
+		runTest {
+			val player = open()
+			val controls = chromeStateOf(player, player.state(), null)
+			assertEquals(0.25f, controls.copy(muted = true).progress)
+		}
+
 	// live/window-progress
 	@Test
 	fun theBarShowsOneQuarterWhenFiveOfTwentyAvailableSecondsHavePlayed() =

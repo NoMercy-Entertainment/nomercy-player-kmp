@@ -179,6 +179,11 @@ class MusicSurfaceConformanceTest {
 				"rootLogger",
 				"rootStorage",
 				"emit",
+				// Web declares id as a readonly alias of playerId, outside its methods.
+				"id",
+				"hasListeners",
+				"listenerCount",
+				"listenersOf",
 				"on",
 				"onAll",
 				"once",

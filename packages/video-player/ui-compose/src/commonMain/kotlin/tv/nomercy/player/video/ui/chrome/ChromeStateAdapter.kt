@@ -202,7 +202,8 @@ public fun chromeStateOf(
 		subtitleStyle = player.subtitleStyle(),
 		message = message,
 		error = error,
-	).apply { barRange = range }
+		liveRange = window,
+	)
 }
 
 private fun NMVideoPlayer.blocksPictureClicks(): Boolean =

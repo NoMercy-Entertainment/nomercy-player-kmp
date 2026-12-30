@@ -21,6 +21,9 @@ public interface PlaylistItem {
 	public val url: String
 	public val title: String?
 
+	/** Immutable items may share their value. Hosts with mutable fields return a detached copy of their own type. */
+	public fun snapshot(): PlaylistItem = this
+
 	/** Backdrop image URL. The cast sender passes it to the receiver. */
 	public val backdrop: String? get() = null
 
