@@ -24,6 +24,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EmbedPluginTest {
+	@Test
+	fun updatingOptionsReportsTheAppliedOrigins() =
+		runTest {
+			val player = FakePlayer(scope = this)
+			val plugin = embedPlugin(FakeTransport(), RecordingCommands(), emptyList())
+			val next = EmbedOptions(allowedOrigins = listOf("https://example.com"))
+			val updates = mutableListOf<Any?>()
+			player.on(CoreEvents.PluginOptsChanged) { updates += it.opts }
+			testPlugin(plugin, player) { _, _ ->
+				plugin.options(next)
+				assertEquals(next.allowedOrigins, plugin.allowedOrigins())
+				assertEquals(next, updates.single())
+			}
+		}
+
 	private val host = "https://nomercy.tv"
 
 	@Test

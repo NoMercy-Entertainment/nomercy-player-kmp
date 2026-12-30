@@ -19,12 +19,31 @@ private data class ResumableItem(
 	override val title: String? = null,
 	override val durationSeconds: Double? = 3600.0,
 	override val progress: WatchProgress? = null,
+	override val playlistType: String? = null,
+	override val videoType: String? = null,
 ) : VideoPlaylistItem
 
 // Ported case-for-case from the deprecated app's `ResumeGuardTest` (R6 —
 // "has its own test today, so the behaviour is known and portable"). Same
 // inputs, same expected outputs; only the harness changed (JUnit -> kotlin.test).
 class ResumeGuardTest {
+	@Test
+	fun durationAndTypeNamesPreserveSavedProgress() {
+		val item =
+			ResumableItem(
+				durationSeconds = 600.25,
+				progress = WatchProgress(time = 123.0),
+				playlistType = "episode",
+				videoType = "tv",
+			)
+
+		assertEquals(600.25, item.duration)
+		assertEquals(item.durationSeconds, item.duration)
+		assertEquals("episode", item.playlistType)
+		assertEquals("tv", item.videoType)
+		assertEquals(123_000L, ResumeGuard.startPositionMs(item))
+	}
+
 	private val duration = 3600L // 1 hour in seconds
 
 	// ── Should RESUME (return savedSeconds * 1000) ─────────────────────────

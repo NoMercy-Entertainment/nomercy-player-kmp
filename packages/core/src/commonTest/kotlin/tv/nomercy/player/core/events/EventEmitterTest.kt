@@ -13,7 +13,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,11 +20,23 @@ import kotlin.test.assertTrue
 
 class EventEmitterTest {
 	private val ping = EventKey<Int>("ping")
-	private lateinit var bus: EventEmitter<Any>
+	private val bus = EventEmitter<Any>()
 
-	@BeforeTest
-	fun setUp() {
-		bus = EventEmitter()
+	@Test
+	fun listenerChangesReportTheFirstRegistrationAndLastRemoval() {
+		val changes = mutableListOf<ListenersChangedPayload>()
+		bus.on(CoreEvents.ListenersChanged) { changes += it }
+		val first = bus.on(ping) {}
+		val second = bus.once(ping) {}
+
+		first.dispose()
+		bus.emit(ping, 7)
+		second.dispose()
+
+		assertEquals(
+			listOf(ListenersChangedPayload("ping", 1.0), ListenersChangedPayload("ping", 0.0)),
+			changes,
+		)
 	}
 
 	// Restored after a budget-driven refactor deleted it. For one commit the most

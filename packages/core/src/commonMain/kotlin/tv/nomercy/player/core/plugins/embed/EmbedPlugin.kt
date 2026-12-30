@@ -83,6 +83,7 @@ public open class EmbedPlugin(
 	public fun options(next: EmbedOptions) {
 		current = next
 		origins = next.allowedOrigins
+		announceOptions(current)
 	}
 
 	private var current: EmbedOptions = opts
@@ -120,7 +121,7 @@ public open class EmbedPlugin(
 	public fun allowedOrigins(): List<String> = origins
 
 	public fun allowedOrigins(value: List<String>) {
-		origins = value
+		options(current.copy(allowedOrigins = value))
 	}
 
 	/** Put one event on the wire. Does nothing with no transport attached. */

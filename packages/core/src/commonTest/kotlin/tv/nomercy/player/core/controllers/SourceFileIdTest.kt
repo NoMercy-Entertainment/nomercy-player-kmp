@@ -10,6 +10,7 @@ package tv.nomercy.player.core.controllers
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.Part
 import tv.nomercy.player.core.device.Proof
 import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.device.SourceContainer
@@ -70,12 +71,15 @@ class SourceFileIdTest {
 	@Test
 	fun aSwitchTheEngineReportsNamesTheFileOfTheNewSource() =
 		runTest {
-			playing(version("v:0", "file-7"), version("v:1", "file-8"))
+			val player = playing(version("v:0", "file-7"), version("v:1", "file-8"))
+			val judged = mutableListOf<Boolean>()
+			player.on(SourceEvents.Switched) { judged += it.verdicts?.containsKey(Part.CONTAINER) == true }
 			told.clear()
 
 			val because: Verdict = playsWell(ReasonCode.SYSTEM_SAYS_SMOOTH, Proof.NotKnown)
 			engine.fire(CanonicalBackendEvent.SOURCE_SWITCHED, SourceSwitched("v:0", "v:1", because, atSeconds = 12.0))
 
 			assertEquals(listOf<Pair<String, String?>>("v:1" to "file-8"), told)
+			assertEquals(listOf(true), judged)
 		}
 }

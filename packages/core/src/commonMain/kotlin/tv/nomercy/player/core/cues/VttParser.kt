@@ -35,7 +35,6 @@ public data class VttCueSettings(
 	val size: Int? = null,
 )
 
-@Deprecated("Use tv.nomercy.player.core.cues.VttSpriteCue")
 public typealias SpriteCue = tv.nomercy.player.core.cues.VttSpriteCue
 
 public data class VttSpriteCue(
@@ -44,9 +43,24 @@ public data class VttSpriteCue(
 	val url: String,
 	val x: Int,
 	val y: Int,
+	@get:Deprecated("Use w", ReplaceWith("w"))
 	val width: Int,
+	@get:Deprecated("Use h", ReplaceWith("h"))
 	val height: Int,
-)
+) {
+	public val w: Int = width
+	public val h: Int = height
+
+	public constructor(
+		w: Int,
+		h: Int,
+		start: Double,
+		end: Double,
+		url: String,
+		x: Int,
+		y: Int,
+	) : this(start, end, url, x, y, w, h)
+}
 
 // What a subtitle consumer gets from
 // [tv.nomercy.player.core.ports.CueParser], once timing has gone into
@@ -250,8 +264,8 @@ private fun spriteFrom(
 		url = resolveAgainst(fields[1], baseUrl),
 		x = x,
 		y = y,
-		width = width,
-		height = height,
+		w = width,
+		h = height,
 	)
 }
 

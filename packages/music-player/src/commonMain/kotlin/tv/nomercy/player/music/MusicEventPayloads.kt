@@ -10,6 +10,8 @@ package tv.nomercy.player.music
 
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.CrossfadeCurve
+import kotlin.jvm.JvmName
+import kotlin.math.roundToLong
 
 // The payloads of the music events. The keys are in the generated MusicEvents.
 
@@ -43,13 +45,27 @@ public data class CrossfadeComplete(
 public data class CrossfadeOptions(
 	val duration: Double? = null,
 	val curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
-	@get:Deprecated("Use startAt", ReplaceWith("startAt"))
+	@get:Deprecated("Use startAt in seconds")
 	val startAtMs: Long = 0L,
 	val at: Double? = null,
 ) {
-	/** Position of the incoming track in milliseconds. */
-	public val startAt: Long = startAtMs
+	internal val positionMs: Long = startAtMs
 
+	/** Incoming position in seconds, at the engine's millisecond precision. */
+	@get:JvmName("getStartAtSeconds")
+	public val startAt: Double get() = positionMs / MILLIS_PER_SECOND
+
+	@Deprecated("Use startAt in seconds")
+	public fun getStartAt(): Long = positionMs
+
+	public constructor(
+		duration: Double? = null,
+		curve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER,
+		startAt: Double,
+		at: Double? = null,
+	) : this(duration, curve, (startAt * MILLIS_PER_SECOND).roundToLong(), at)
+
+	@Deprecated("Pass startAt as Double seconds")
 	public constructor(
 		startAt: Long,
 		duration: Double? = null,

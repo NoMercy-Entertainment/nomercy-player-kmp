@@ -8,6 +8,8 @@
 
 package tv.nomercy.player.core.events
 
+import tv.nomercy.player.core.errors.safeCause
+
 // Where the playhead went and who moved it.
 public data class SeekPosition(
 	val time: Double,
@@ -27,4 +29,15 @@ public data class MuteChange(
 public data class PreventedAction(
 	val reason: String?,
 	val source: String? = null,
-)
+) {
+	public var cause: Throwable? = null
+		private set
+
+	public constructor(outcome: BeforeDispatchResult<*>, source: String?) : this(outcome.reason, source) {
+		cause = outcome.cause
+	}
+
+	internal constructor(reason: String, source: String?, failure: Throwable) : this(reason, source) {
+		cause = safeCause(failure)
+	}
+}

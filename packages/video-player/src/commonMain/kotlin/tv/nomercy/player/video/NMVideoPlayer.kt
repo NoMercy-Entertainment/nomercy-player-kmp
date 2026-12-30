@@ -220,6 +220,8 @@ public open class NMVideoPlayer(
 	// A video backend is both, so a caller with one says so once.
 	public constructor(video: VideoBackend) : this(video, video)
 
+	public constructor(backendFactory: () -> VideoBackend) : this(video = backendFactory())
+
 	private var fullscreenActive: Boolean = false
 	private var pipActive: Boolean = false
 	private var theaterActive: Boolean = false
@@ -523,6 +525,8 @@ public open class NMVideoPlayer(
 	private val itemSources = ItemSources(this, playerScope)
 
 	public fun thumbnailAt(timeSeconds: Double): SpriteCue? = itemSources.thumbnails.lookup(timeSeconds)
+
+	public fun clearThumbnails(): Unit = itemSources.thumbnails.clear()
 
 	@Deprecated("Supply subtitleRenderer, chapterSource and subtitleStyleStore in PlayerConfig")
 	public suspend fun setup(

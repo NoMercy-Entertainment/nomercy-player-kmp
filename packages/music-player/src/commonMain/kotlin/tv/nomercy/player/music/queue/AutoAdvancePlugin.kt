@@ -206,7 +206,7 @@ public open class AutoAdvancePlugin(
 	private suspend fun announceNext(): Boolean {
 		val outcome = player.dispatchBefore(CoreEvents.BeforeNext, autoAdvance)
 		if (outcome.prevented) {
-			player.emit(CoreEvents.NextPrevented, PreventedAction(outcome.reason, autoAdvance.source))
+			player.emit(CoreEvents.NextPrevented, PreventedAction(outcome, autoAdvance.source))
 		} else {
 			player.emit(CoreEvents.Next, PlaySource(autoAdvance.source))
 		}

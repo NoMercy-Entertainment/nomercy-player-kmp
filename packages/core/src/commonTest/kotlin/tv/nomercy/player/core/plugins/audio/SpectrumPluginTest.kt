@@ -12,6 +12,7 @@ import tv.nomercy.player.core.dsp.SpectrumHistory
 import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.plugin.PluginManifest
+import tv.nomercy.player.core.plugin.pluginEventKey
 import tv.nomercy.player.testing.FakePlayer
 import tv.nomercy.player.testing.testPlugin
 import kotlin.test.Test
@@ -27,6 +28,34 @@ import kotlin.test.assertTrue
 // plugin torn down while a view still holds a subscription. Each one is silent
 // and each one costs an FFT per frame forever.
 class SpectrumPluginTest {
+	@Test
+	fun playerListenersGetTheActualFrameAndBandLevels() {
+		val graph = FakeDspGraph()
+		val spectrum = SpectrumPlugin(graph)
+		val host = FakePlayer()
+		val frames = mutableListOf<SpectrumEvents.Frame>()
+		val changes = mutableListOf<SpectrumOptions>()
+		host.on(pluginEventKey<SpectrumEvents.Frame>(spectrum.manifest, "frame")) { frames += it }
+		host.on(pluginEventKey<SpectrumOptions>(spectrum.manifest, "opts:changed")) { changes += it }
+		testPlugin(spectrum, host) { _, _ ->
+			spectrum.smoothingTimeConstant(0.25)
+			val frame = frameAt(4.0).copy(bandEnergies = BandEnergies(0.1, 0.3, 0.5))
+			graph.pushFrame(frame)
+			assertEquals(frame, frames.single().frame)
+			assertEquals(BandEnergy(0.1, 0.3, 0.5), frames.single().energy)
+			assertEquals(0.25, changes.single().smoothingTimeConstant)
+		}
+	}
+
+	@Test
+	fun noGraphExplainsWhyRenderingIsUnavailable() {
+		val visual = CountingVisualization(SpectrumPlugin(null))
+		val host = FakePlayer()
+		val reasons = mutableListOf<String>()
+		host.on(pluginEventKey<VisualizationEvents.Unsupported>(visual.manifest, "unsupported")) { reasons += it.reason }
+		testPlugin(visual, host) { _, _ -> assertEquals(listOf("no-audio-graph"), reasons) }
+	}
+
 	@Test
 	fun oneTapServesEveryListener() {
 		// Each visualiser opening its own tap means the same FFT run several
@@ -192,14 +221,24 @@ class SpectrumPluginTest {
 		assertFalse(VisualizationOptions().pauseWhenHidden)
 		val visual = CountingVisualization(spectrum, VisualizationOptions(pauseWhenHidden = true))
 		val host = FakePlayer()
+		val rendered = mutableListOf<Double>()
+		host.on(pluginEventKey<VisualizationEvents.Rendered>(visual.manifest, "rendered")) { rendered += it.frame.time }
 		testPlugin(visual, host) { _, _ ->
 			visual.start()
+			assertTrue(visual.isActive())
 			host.emit(CoreEvents.VisibilityHidden, Unit)
+			assertFalse(visual.isActive())
+			visual.setActive(false)
 			graph.pushFrame(frameAt(1.0))
 			assertEquals(0, visual.rendered)
 			host.emit(CoreEvents.VisibilityVisible, Unit)
+			assertFalse(visual.isActive())
+			graph.pushFrame(frameAt(1.5))
+			visual.setActive(true)
+			assertTrue(visual.isActive())
 			graph.pushFrame(frameAt(2.0))
 			assertEquals(1, visual.rendered)
+			assertEquals(listOf(2.0), rendered)
 		}
 	}
 

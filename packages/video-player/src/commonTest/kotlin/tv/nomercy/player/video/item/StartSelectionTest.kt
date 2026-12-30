@@ -81,6 +81,8 @@ class StartSelectionTest {
 
 		assertEquals(0, selection.index)
 		assertEquals(2160.0, selection.resumeSeconds)
+		assertEquals(2160.0, selection.resumeTime)
+		assertEquals(1.25, StartSelection(index = 1, resumeTime = 1.25).resumeSeconds)
 	}
 
 	@Test

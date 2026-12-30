@@ -19,6 +19,23 @@ import kotlin.test.assertTrue
 // the base's path segment as soon as the relative part starts with a slash, and
 // every artwork url this player handles starts with a slash.
 class UrlResolutionTest {
+	@Test
+	fun resolvedPartsKeepTheQueryAndFragmentDelimiters() {
+		val address = UrlResolution.resolve("clip.MP4?track=2&track=3#part", "https://example.com")
+		assertEquals("/clip.MP4", address.pathname)
+		assertEquals("mp4", address.ext)
+		assertEquals("?track=2&track=3", address.search)
+		assertEquals("#part", address.hash)
+		assertEquals(listOf("track" to "2", "track" to "3"), address.searchParams)
+	}
+
+	@Test
+	fun searchParamsDecodeFormValuesWithoutChangingRawPairs() {
+		val address = UrlResolution.resolve("/?a+b=%C3%A9%26&x=%zz", "https://example.com")
+		assertEquals(listOf("a b" to "é&", "x" to "%zz"), address.searchParams)
+		assertEquals("a+b" to "%C3%A9%26", address.queryParameters().first())
+	}
+
 	private val imageBase = "https://image.tmdb.org/t/p/w500"
 
 	@Test

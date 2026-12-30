@@ -55,7 +55,10 @@ class AudioGraphPluginTest {
 		testPlugin(plugin, FakePlayer()) { _, _ ->
 			assertEquals(listOf(true), graph.eqStates)
 
+			assertTrue(plugin.eqEnabled())
 			plugin.eqEnabled(false)
+			assertFalse(plugin.eqEnabled())
+			assertFalse(plugin.options.eqEnabled)
 			assertEquals(listOf(true, false), graph.eqStates)
 		}
 	}

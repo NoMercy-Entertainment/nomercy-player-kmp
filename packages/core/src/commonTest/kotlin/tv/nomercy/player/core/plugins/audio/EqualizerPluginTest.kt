@@ -23,6 +23,19 @@ import kotlin.test.assertTrue
 // the UI is being told the truth about what it is showing.
 class EqualizerPluginTest {
 	@Test
+	fun decibelsAndTheOldHeadroomSliderSetTheSameAmplitude() {
+		val graph = FakeDspGraph()
+		val equalizer = EqualizerPlugin(graph)
+		assertEquals(0.0, equalizer.preGainDb())
+		equalizer.preGainDb(-20.0)
+		assertEquals(0.1, graph.preGain, 1e-10)
+		assertEquals(-20.0, equalizer.preGainDb(), 1e-10)
+		assertEquals(graph.preGain, equalizer.preGain())
+		equalizer.preGain(-1.0)
+		assertEquals(Double.NEGATIVE_INFINITY, equalizer.preGainDb())
+	}
+
+	@Test
 	fun configuredBandsReachTheGraphWhenInstalled() {
 		val graph = FakeDspGraph()
 		val defaults = EqualizerOptions()
@@ -67,6 +80,8 @@ class EqualizerPluginTest {
 
 		equalizer.band(frequencyHz = 1_000, gainDb = 3.0)
 
+		assertEquals(3.0, equalizer.band(1_000))
+		assertEquals(0.0, equalizer.band(999))
 		assertEquals(listOf(1_000 to 3.0), graph.bandUpdates)
 		assertEquals(1, graph.setEqBandsCalls, "a drag rebuilt the whole chain")
 		assertEquals(3.0, equalizer.bands().first { it.frequency == 1_000 }.gainDb)

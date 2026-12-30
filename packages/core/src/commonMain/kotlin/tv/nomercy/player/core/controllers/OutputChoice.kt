@@ -17,6 +17,7 @@ import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.errors.Severity
+import tv.nomercy.player.core.player.AudioOutputLoss
 import tv.nomercy.player.core.player.PlayerConfig
 import tv.nomercy.player.core.ports.AudioOutput
 import tv.nomercy.player.core.ports.AudioOutputResult
@@ -55,7 +56,7 @@ internal class OutputChoice {
 				if (result != AudioOutputResult.ACCEPTED) refused(result)
 			}
 			playing = router.current()
-			lost && config.pauseOnOutputLoss
+			lost && config.audioOutputLoss == AudioOutputLoss.PAUSE
 		}
 
 	fun routed(host: DeviceHost): DeviceHost =

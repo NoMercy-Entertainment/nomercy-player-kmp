@@ -87,6 +87,28 @@ internal class CaptionPlayback(
 }
 
 class KnownSubtitlePlaybackTest {
+	@Test
+	fun theSameTrackerAnnouncesEntryAndExitWithTheOriginalWindow() =
+		runTest {
+			val playback = playFile()
+			val trackers = mutableSetOf<String>()
+			val edges = mutableListOf<Double>()
+			playback.player.on(CoreEvents.CueEnter) {
+				trackers += requireNotNull(it.trackerId)
+				edges += it.cue.start
+			}
+			playback.player.on(CoreEvents.CueExit) {
+				trackers += requireNotNull(it.trackerId)
+				edges += it.cue.end
+			}
+			playback.at(1.5)
+			playback.at(2.5)
+			playback.at(3.5)
+			playback.at(4.5)
+			assertEquals(1, trackers.size)
+			assertEquals(listOf(1.0, 2.0, 3.0, 4.0), edges)
+		}
+
 	private suspend fun TestScope.playFile(body: String = DIALOGUE): CaptionPlayback {
 		val playback = CaptionPlayback(this, FakeFetcher().respondWith(body = body))
 		playback.start()

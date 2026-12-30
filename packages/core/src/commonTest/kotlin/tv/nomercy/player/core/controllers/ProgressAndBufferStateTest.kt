@@ -26,6 +26,18 @@ import kotlin.test.assertTrue
 
 // The progress bar's numbers, and the reason the picture is not moving.
 class ProgressAndBufferStateTest {
+	@Test
+	fun timeCarriesTheBufferedFrontierAndRemainingSecondsAtTheTick() =
+		runTest {
+			val (player, backend) = playing()
+			val snapshots = mutableListOf<List<Double?>>()
+			player.on(CoreEvents.Time) { snapshots += listOf(it.position, it.buffered, it.remaining) }
+			backend.tick(10.25, 30.0, 18.5)
+			backend.tick(31.0, 30.0, 31.0)
+
+			assertEquals(listOf(listOf(10.25, 18.5, 19.75), listOf(31.0, 31.0, 0.0)), snapshots.toList())
+		}
+
 	private suspend fun playing(): Pair<ComposedPlayer, FakeMediaBackend> {
 		val backend = FakeMediaBackend()
 		val player = ComposedPlayer(backend = backend)

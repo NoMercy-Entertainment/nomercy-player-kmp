@@ -353,6 +353,8 @@ abstract interface tv.nomercy.player.video.item/VideoPlaylistItem : tv.nomercy.p
         open fun <get-chapters>(): kotlin.collections/List<tv.nomercy.player.core.media/Chapter> // tv.nomercy.player.video.item/VideoPlaylistItem.chapters.<get-chapters>|<get-chapters>(){}[0]
     open val description // tv.nomercy.player.video.item/VideoPlaylistItem.description|{}description[0]
         open fun <get-description>(): kotlin/String? // tv.nomercy.player.video.item/VideoPlaylistItem.description.<get-description>|<get-description>(){}[0]
+    open val duration // tv.nomercy.player.video.item/VideoPlaylistItem.duration|{}duration[0]
+        open fun <get-duration>(): kotlin/Double? // tv.nomercy.player.video.item/VideoPlaylistItem.duration.<get-duration>|<get-duration>(){}[0]
     open val episode // tv.nomercy.player.video.item/VideoPlaylistItem.episode|{}episode[0]
         open fun <get-episode>(): kotlin/Int? // tv.nomercy.player.video.item/VideoPlaylistItem.episode.<get-episode>|<get-episode>(){}[0]
     open val fontManifestUrl // tv.nomercy.player.video.item/VideoPlaylistItem.fontManifestUrl|{}fontManifestUrl[0]
@@ -1012,11 +1014,14 @@ final class tv.nomercy.player.video.item/SidecarTracksInput { // tv.nomercy.play
 
 final class tv.nomercy.player.video.item/StartSelection { // tv.nomercy.player.video.item/StartSelection|null[0]
     constructor <init>(kotlin/Int, kotlin/Double? = ...) // tv.nomercy.player.video.item/StartSelection.<init>|<init>(kotlin.Int;kotlin.Double?){}[0]
+    constructor <init>(kotlin/Int, kotlin/Number?) // tv.nomercy.player.video.item/StartSelection.<init>|<init>(kotlin.Int;kotlin.Number?){}[0]
 
     final val index // tv.nomercy.player.video.item/StartSelection.index|{}index[0]
         final fun <get-index>(): kotlin/Int // tv.nomercy.player.video.item/StartSelection.index.<get-index>|<get-index>(){}[0]
     final val resumeSeconds // tv.nomercy.player.video.item/StartSelection.resumeSeconds|{}resumeSeconds[0]
         final fun <get-resumeSeconds>(): kotlin/Double? // tv.nomercy.player.video.item/StartSelection.resumeSeconds.<get-resumeSeconds>|<get-resumeSeconds>(){}[0]
+    final val resumeTime // tv.nomercy.player.video.item/StartSelection.resumeTime|{}resumeTime[0]
+        final fun <get-resumeTime>(): kotlin/Double? // tv.nomercy.player.video.item/StartSelection.resumeTime.<get-resumeTime>|<get-resumeTime>(){}[0]
 
     final fun component1(): kotlin/Int // tv.nomercy.player.video.item/StartSelection.component1|component1(){}[0]
     final fun component2(): kotlin/Double? // tv.nomercy.player.video.item/StartSelection.component2|component2(){}[0]
@@ -1027,6 +1032,7 @@ final class tv.nomercy.player.video.item/StartSelection { // tv.nomercy.player.v
 }
 
 final class tv.nomercy.player.video.item/WatchProgress { // tv.nomercy.player.video.item/WatchProgress|null[0]
+    constructor <init>(kotlin/Long, kotlin/Double = ..., kotlin/Double? = ..., kotlin/String? = ...) // tv.nomercy.player.video.item/WatchProgress.<init>|<init>(kotlin.Long;kotlin.Double;kotlin.Double?;kotlin.String?){}[0]
     constructor <init>(kotlin/Long? = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/String? = ...) // tv.nomercy.player.video.item/WatchProgress.<init>|<init>(kotlin.Long?;kotlin.Double;kotlin.Double?;kotlin.String?){}[0]
 
     final val date // tv.nomercy.player.video.item/WatchProgress.date|{}date[0]
@@ -1037,6 +1043,8 @@ final class tv.nomercy.player.video.item/WatchProgress { // tv.nomercy.player.vi
         final fun <get-time>(): kotlin/Double? // tv.nomercy.player.video.item/WatchProgress.time.<get-time>|<get-time>(){}[0]
     final val timestamp // tv.nomercy.player.video.item/WatchProgress.timestamp|{}timestamp[0]
         final fun <get-timestamp>(): kotlin/Long? // tv.nomercy.player.video.item/WatchProgress.timestamp.<get-timestamp>|<get-timestamp>(){}[0]
+    final val timestampMs // tv.nomercy.player.video.item/WatchProgress.timestampMs|{}timestampMs[0]
+        final fun <get-timestampMs>(): kotlin/Long? // tv.nomercy.player.video.item/WatchProgress.timestampMs.<get-timestampMs>|<get-timestampMs>(){}[0]
 
     final fun component1(): kotlin/Long? // tv.nomercy.player.video.item/WatchProgress.component1|component1(){}[0]
     final fun component2(): kotlin/Double // tv.nomercy.player.video.item/WatchProgress.component2|component2(){}[0]
@@ -1224,12 +1232,15 @@ final class tv.nomercy.player.video.subtitles/SubtitleOverlayOptions { // tv.nom
 
 final class tv.nomercy.player.video.touch/TouchZoneOptions { // tv.nomercy.player.video.touch/TouchZoneOptions|null[0]
     constructor <init>(kotlin/Double = ..., kotlin/Long = ..., kotlin/Boolean = ...) // tv.nomercy.player.video.touch/TouchZoneOptions.<init>|<init>(kotlin.Double;kotlin.Long;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/Long) // tv.nomercy.player.video.touch/TouchZoneOptions.<init>|<init>(kotlin.Long){}[0]
     constructor <init>(kotlin/Long, kotlin/Double = ..., kotlin/Boolean = ...) // tv.nomercy.player.video.touch/TouchZoneOptions.<init>|<init>(kotlin.Long;kotlin.Double;kotlin.Boolean){}[0]
 
     final val disableClickToPause // tv.nomercy.player.video.touch/TouchZoneOptions.disableClickToPause|{}disableClickToPause[0]
         final fun <get-disableClickToPause>(): kotlin/Boolean // tv.nomercy.player.video.touch/TouchZoneOptions.disableClickToPause.<get-disableClickToPause>|<get-disableClickToPause>(){}[0]
     final val doubleTapThreshold // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapThreshold|{}doubleTapThreshold[0]
         final fun <get-doubleTapThreshold>(): kotlin/Long // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapThreshold.<get-doubleTapThreshold>|<get-doubleTapThreshold>(){}[0]
+    final val doubleTapThresholdMs // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapThresholdMs|{}doubleTapThresholdMs[0]
+        final fun <get-doubleTapThresholdMs>(): kotlin/Long // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapThresholdMs.<get-doubleTapThresholdMs>|<get-doubleTapThresholdMs>(){}[0]
     final val doubleTapWindowMs // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapWindowMs|{}doubleTapWindowMs[0]
         final fun <get-doubleTapWindowMs>(): kotlin/Long // tv.nomercy.player.video.touch/TouchZoneOptions.doubleTapWindowMs.<get-doubleTapWindowMs>|<get-doubleTapWindowMs>(){}[0]
     final val seekSeconds // tv.nomercy.player.video.touch/TouchZoneOptions.seekSeconds|{}seekSeconds[0]
@@ -1706,8 +1717,11 @@ final class tv.nomercy.player.video/QualityRequest { // tv.nomercy.player.video/
 }
 
 final class tv.nomercy.player.video/SegmentBoundary { // tv.nomercy.player.video/SegmentBoundary|null[0]
+    constructor <init>(kotlin/Double, kotlin/Double, kotlin/String, kotlin/String, kotlin/String? = ...) // tv.nomercy.player.video/SegmentBoundary.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.String;kotlin.String;kotlin.String?){}[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/Double, kotlin/Double, kotlin/String? = ...) // tv.nomercy.player.video/SegmentBoundary.<init>|<init>(kotlin.String;kotlin.String;kotlin.Double;kotlin.Double;kotlin.String?){}[0]
 
+    final val endSec // tv.nomercy.player.video/SegmentBoundary.endSec|{}endSec[0]
+        final fun <get-endSec>(): kotlin/Double // tv.nomercy.player.video/SegmentBoundary.endSec.<get-endSec>|<get-endSec>(){}[0]
     final val endTime // tv.nomercy.player.video/SegmentBoundary.endTime|{}endTime[0]
         final fun <get-endTime>(): kotlin/Double // tv.nomercy.player.video/SegmentBoundary.endTime.<get-endTime>|<get-endTime>(){}[0]
     final val id // tv.nomercy.player.video/SegmentBoundary.id|{}id[0]
@@ -1716,8 +1730,13 @@ final class tv.nomercy.player.video/SegmentBoundary { // tv.nomercy.player.video
         final fun <get-kind>(): kotlin/String // tv.nomercy.player.video/SegmentBoundary.kind.<get-kind>|<get-kind>(){}[0]
     final val label // tv.nomercy.player.video/SegmentBoundary.label|{}label[0]
         final fun <get-label>(): kotlin/String? // tv.nomercy.player.video/SegmentBoundary.label.<get-label>|<get-label>(){}[0]
+    final val startSec // tv.nomercy.player.video/SegmentBoundary.startSec|{}startSec[0]
+        final fun <get-startSec>(): kotlin/Double // tv.nomercy.player.video/SegmentBoundary.startSec.<get-startSec>|<get-startSec>(){}[0]
     final val startTime // tv.nomercy.player.video/SegmentBoundary.startTime|{}startTime[0]
         final fun <get-startTime>(): kotlin/Double // tv.nomercy.player.video/SegmentBoundary.startTime.<get-startTime>|<get-startTime>(){}[0]
+
+    final var onEnd // tv.nomercy.player.video/SegmentBoundary.onEnd|{}onEnd[0]
+        final fun <get-onEnd>(): tv.nomercy.player.video/SegmentEndBehaviour? // tv.nomercy.player.video/SegmentBoundary.onEnd.<get-onEnd>|<get-onEnd>(){}[0]
 
     final fun component1(): kotlin/String // tv.nomercy.player.video/SegmentBoundary.component1|component1(){}[0]
     final fun component2(): kotlin/String // tv.nomercy.player.video/SegmentBoundary.component2|component2(){}[0]
@@ -2060,6 +2079,7 @@ open class tv.nomercy.player.video.transcode/LiveTranscodingPlugin : tv.nomercy.
 }
 
 open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.controllers/ComposedPlayer { // tv.nomercy.player.video/NMVideoPlayer|null[0]
+    constructor <init>(kotlin/Function0<tv.nomercy.player.core.ports/VideoBackend>) // tv.nomercy.player.video/NMVideoPlayer.<init>|<init>(kotlin.Function0<tv.nomercy.player.core.ports.VideoBackend>){}[0]
     constructor <init>(tv.nomercy.player.core.ports/MediaBackend? = ..., tv.nomercy.player.core.ports/VideoBackend? = ..., kotlinx.coroutines/CoroutineScope? = ..., tv.nomercy.player.core.ports/Fetcher? = ..., tv.nomercy.player.core.ports/Storage? = ..., kotlin/Boolean = ..., tv.nomercy.player.core.ports/CastSender? = ..., tv.nomercy.player.core.ports/Platform = ...) // tv.nomercy.player.video/NMVideoPlayer.<init>|<init>(tv.nomercy.player.core.ports.MediaBackend?;tv.nomercy.player.core.ports.VideoBackend?;kotlinx.coroutines.CoroutineScope?;tv.nomercy.player.core.ports.Fetcher?;tv.nomercy.player.core.ports.Storage?;kotlin.Boolean;tv.nomercy.player.core.ports.CastSender?;tv.nomercy.player.core.ports.Platform){}[0]
     constructor <init>(tv.nomercy.player.core.ports/VideoBackend) // tv.nomercy.player.video/NMVideoPlayer.<init>|<init>(tv.nomercy.player.core.ports.VideoBackend){}[0]
 
@@ -2069,6 +2089,7 @@ open class tv.nomercy.player.video/NMVideoPlayer : tv.nomercy.player.core.contro
     final var subtitleRenderer // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer|{}subtitleRenderer[0]
         final fun <get-subtitleRenderer>(): tv.nomercy.player.core.ports/SubtitleRenderer<kotlin/CharSequence>? // tv.nomercy.player.video/NMVideoPlayer.subtitleRenderer.<get-subtitleRenderer>|<get-subtitleRenderer>(){}[0]
 
+    final fun clearThumbnails() // tv.nomercy.player.video/NMVideoPlayer.clearThumbnails|clearThumbnails(){}[0]
     final fun thumbnailAt(kotlin/Double): tv.nomercy.player.core.cues/VttSpriteCue? // tv.nomercy.player.video/NMVideoPlayer.thumbnailAt|thumbnailAt(kotlin.Double){}[0]
     final suspend fun playSegment(tv.nomercy.player.video/SegmentOptions) // tv.nomercy.player.video/NMVideoPlayer.playSegment|playSegment(tv.nomercy.player.video.SegmentOptions){}[0]
     final suspend fun setup(tv.nomercy.player.core.player/PlayerConfig, tv.nomercy.player.video/VideoSubsystems): tv.nomercy.player.video/NMVideoPlayer // tv.nomercy.player.video/NMVideoPlayer.setup|setup(tv.nomercy.player.core.player.PlayerConfig;tv.nomercy.player.video.VideoSubsystems){}[0]

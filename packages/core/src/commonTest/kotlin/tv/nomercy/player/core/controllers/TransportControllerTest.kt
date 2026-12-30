@@ -498,6 +498,7 @@ class TransportControllerTest {
 			assertEquals(1, prevented.size)
 			// The web trio's own wire value, so one listener serves both.
 			assertEquals("backend-refused", prevented.single().reason)
+			assertEquals("autoplay refused", prevented.single().cause?.message)
 
 			backend.refusesPlay = false
 			rig.transport.play()

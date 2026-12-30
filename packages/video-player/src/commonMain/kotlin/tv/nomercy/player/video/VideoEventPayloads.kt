@@ -85,10 +85,27 @@ public data class SegmentOptions(
 public data class SegmentBoundary(
 	val id: String,
 	val kind: String,
+	@get:Deprecated("Use startSec", ReplaceWith("startSec"))
 	val startTime: Double,
+	@get:Deprecated("Use endSec", ReplaceWith("endSec"))
 	val endTime: Double,
 	val label: String? = null,
-)
+) {
+	public val startSec: Double = startTime
+	public val endSec: Double = endTime
+	public var onEnd: SegmentEndBehaviour? = null
+		private set
+
+	public constructor(
+		startSec: Double,
+		endSec: Double,
+		id: String,
+		kind: String,
+		label: String? = null,
+	) : this(id, kind, startSec, endSec, label)
+
+	internal fun withAction(action: SegmentEndBehaviour): SegmentBoundary = copy().also { it.onEnd = action }
+}
 
 // What happens when the playhead reaches the end of a segment window.
 //

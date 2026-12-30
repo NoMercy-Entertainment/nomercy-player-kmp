@@ -99,6 +99,8 @@ public open class NMMusicPlayer(
 		platform: Platform = UnconfiguredPlatform,
 	) : this(audio, audio, id = id, storage = storage, fetcher = fetcher, platform = platform)
 
+	public constructor(backendFactory: () -> AudioBackend) : this(audio = backendFactory())
+
 	init {
 		// Unconditional, unlike the factory's own [register] — a player this
 		// class never registered simply is not in [live], and forgetting an
@@ -425,7 +427,7 @@ public open class NMMusicPlayer(
 					engine == null -> "no-transition-backend"
 					else -> null
 				}
-			if (engine == null || refusal != null) return refuse(refusal)
+			if (engine == null || refusal != null) return refuse(refusal, outcome.cause)
 			return runCrossfade(engine, resolved, opts, generation)
 		} finally {
 			// In a finally because an engine that throws mid-fade would
@@ -445,7 +447,7 @@ public open class NMMusicPlayer(
 	): Boolean {
 		// Announced once the second slot holds the track: a load that fails must not have told the hub.
 		loadAuthorized(engine, urlToFadeTo(context, fade.to))
-		if (generation == crossfadeGeneration) engine.primeSecondary(opts.startAt)
+		if (generation == crossfadeGeneration) engine.primeSecondary(opts.positionMs)
 		if (generation != crossfadeGeneration) return false
 		emit(MusicEvents.CrossfadeStart, fade)
 		if (generation != crossfadeGeneration) return false
@@ -487,7 +489,7 @@ public open class NMMusicPlayer(
 		generation: Int,
 	) {
 		loadAuthorized(engine, url)
-		engine.primeSecondary(opts.startAt)
+		engine.primeSecondary(opts.positionMs)
 		if (generation != crossfadeGeneration) return
 
 		opts.at?.let { engine.checkFadeStart(it) }
@@ -548,8 +550,8 @@ public open class NMMusicPlayer(
 		emit(CoreEvents.Play, PlaySource(ActionSource.BACKEND_SETTLE))
 	}
 
-	private fun refuse(reason: String?): Boolean {
-		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason))
+	private fun refuse(reason: String?, cause: Throwable? = null): Boolean {
+		emit(MusicEvents.CrossfadePrevented, CrossfadePrevented(reason, cause))
 		return false
 	}
 
@@ -658,7 +660,7 @@ public open class NMMusicPlayer(
 	}
 }
 
-private const val MILLIS_PER_SECOND = 1000.0
+internal const val MILLIS_PER_SECOND = 1000.0
 
 private const val ALREADY_TRANSITIONING = "already-transitioning"
 

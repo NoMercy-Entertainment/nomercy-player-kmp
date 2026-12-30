@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugins.audio
 
 import tv.nomercy.player.core.errors.Severity
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -42,12 +43,16 @@ public abstract class VisualizationPlugin(
 	private var subscription: Subscription? = null
 	private var pauseWhenHidden = false
 	private var hidden = false
+	private var active = true
 
 	public constructor(spectrum: SpectrumPlugin, options: VisualizationOptions) : this(spectrum) {
 		pauseWhenHidden = options.pauseWhenHidden
 	}
 
 	override fun use() {
+		if (!spectrum.available() && !spectrum.syntheticMode()) {
+			emit(UNSUPPORTED, VisualizationEvents.Unsupported("no-audio-graph"))
+		}
 		if (!pauseWhenHidden) return
 		on(CoreEvents.VisibilityHidden) { hidden = true }
 		on(CoreEvents.VisibilityVisible) { hidden = false }
@@ -57,6 +62,12 @@ public abstract class VisualizationPlugin(
 	// already normalised, so an implementation binds to it directly rather than
 	// discovering the scale by experiment.
 	public abstract fun render(frame: VisualizationFrame)
+
+	public fun isActive(): Boolean = active && !hidden
+
+	public fun setActive(active: Boolean) {
+		this.active = active
+	}
 
 	// Idempotent, because a view that is attached, detached and attached again
 	// calls this twice, and a second subscription would render every frame
@@ -68,7 +79,7 @@ public abstract class VisualizationPlugin(
 		subscription =
 			spectrum.onFrame { frame ->
 				latestFrame = frame
-				if (enabled() && !hidden) renderGuarded(frame)
+				if (enabled() && isActive()) renderGuarded(frame)
 			}
 	}
 
@@ -79,6 +90,7 @@ public abstract class VisualizationPlugin(
 	private fun renderGuarded(frame: VisualizationFrame) {
 		try {
 			render(frame)
+			emit(RENDERED, VisualizationEvents.Rendered(frame))
 		} catch (
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
@@ -116,3 +128,6 @@ public abstract class VisualizationPlugin(
 		stop()
 	}
 }
+
+private val UNSUPPORTED = EventKey<VisualizationEvents.Unsupported>("unsupported")
+private val RENDERED = EventKey<VisualizationEvents.Rendered>("rendered")

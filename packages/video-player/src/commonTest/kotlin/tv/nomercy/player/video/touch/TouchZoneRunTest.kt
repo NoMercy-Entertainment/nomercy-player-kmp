@@ -18,6 +18,13 @@ import kotlin.test.assertEquals
 // increment the seek value, it stays at 10 no matter how many times I tap".
 // Requiring a fresh double tap per step is the behaviour that produced that.
 internal class TouchZoneRunTest {
+	@Test
+	fun doubleTapTimingKeepsItsMilliseconds() {
+		val options = TouchZoneOptions(doubleTapThresholdMs = 145L)
+		assertEquals(145L, options.doubleTapThresholdMs)
+		assertEquals(options.doubleTapThreshold, options.doubleTapThresholdMs)
+	}
+
 	private val forward = 0.9f
 	private val back = 0.1f
 	private val middle = 0.5f

@@ -843,6 +843,7 @@ public final class tv/nomercy/player/video/ui/chrome/TouchZonesOptions {
 	public fun <init> ()V
 	public fun <init> (FJJZZLjava/lang/Long;)V
 	public synthetic fun <init> (FJJZZLjava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (J)V
 	public final fun component1 ()F
 	public final fun component2 ()J
 	public final fun component3 ()J
@@ -854,6 +855,7 @@ public final class tv/nomercy/player/video/ui/chrome/TouchZonesOptions {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDisableClickToPause ()Z
 	public final fun getDoubleTapThreshold ()Ljava/lang/Long;
+	public final fun getDoubleTapThresholdMs ()Ljava/lang/Long;
 	public final fun getHideDelayMs ()J
 	public final fun getRunWindowMs ()J
 	public final fun getSeekSeconds ()F

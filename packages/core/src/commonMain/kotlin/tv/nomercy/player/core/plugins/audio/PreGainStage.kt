@@ -9,6 +9,15 @@
 package tv.nomercy.player.core.plugins.audio
 
 import tv.nomercy.player.core.ports.AudioDspGraph
+import kotlin.math.log10
+import kotlin.math.pow
+
+private const val TEN: Double = 10.0
+private const val DB_PER_DECADE: Double = 20.0
+
+internal fun dbToLinear(db: Double): Double = TEN.pow(db / DB_PER_DECADE)
+
+internal fun linearToDb(amplitude: Double): Double = DB_PER_DECADE * log10(amplitude)
 
 // The graph has one pre-gain node and two plugins want it. Each keeps its own
 // factor here and the node gets their product, so neither undoes the other.

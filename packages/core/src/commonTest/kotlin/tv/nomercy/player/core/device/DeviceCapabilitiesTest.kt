@@ -20,6 +20,18 @@ import kotlin.test.assertTrue
 // wrong is a television whose buttons cannot be reached at all.
 class DeviceCapabilitiesTest {
 	@Test
+	fun formFactorAndDisplaySupplyTheCapabilityFlags() {
+		val screen = FakeDeviceCapabilities(formFactor = FormFactor.Tv, hasHdrDisplay = true)
+		assertTrue(screen.isTv)
+		assertTrue(screen.hdrDisplay)
+		assertFalse(screen.isMobile)
+		assertFalse(screen.isDesktop)
+		assertTrue(FakeDeviceCapabilities(formFactor = FormFactor.Tablet).isMobile)
+		assertTrue(FakeDeviceCapabilities(formFactor = FormFactor.Phone).isMobile)
+		assertTrue(FakeDeviceCapabilities(formFactor = FormFactor.Desktop).isDesktop)
+	}
+
+	@Test
 	fun aTelevisionIsDrivenByFocusRatherThanByTouch() {
 		val television = FakeDeviceCapabilities(formFactor = FormFactor.Tv)
 

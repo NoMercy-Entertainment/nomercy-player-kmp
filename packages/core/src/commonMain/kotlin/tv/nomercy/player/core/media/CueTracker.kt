@@ -42,7 +42,7 @@ public class CueTracker<T>(
 	cues: List<Cue<T>> = emptyList(),
 	private val opts: CueTrackerOptions = CueTrackerOptions(),
 ) {
-	private val trackerId by lazy { opts.trackerId ?: "tracker-${defaultIdGenerator().next()}" }
+	public val trackerId: String by lazy { opts.trackerId ?: "tracker-${defaultIdGenerator().next()}" }
 	private val recent = ArrayDeque<Cue<T>>()
 
 	public fun history(count: Int = opts.historyMax): List<Cue<T>> = recent.take(count.coerceAtLeast(0))

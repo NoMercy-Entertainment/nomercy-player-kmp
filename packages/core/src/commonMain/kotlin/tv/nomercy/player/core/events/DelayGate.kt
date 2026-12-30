@@ -26,7 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal suspend fun awaitDelayGates(
 	gates: List<suspend () -> Unit>,
 	timeoutMs: Long,
-): String? {
+): DelayFailure? {
 	if (gates.isEmpty()) return null
 
 	val results: List<Result<Unit>> =
@@ -34,9 +34,10 @@ internal suspend fun awaitDelayGates(
 			coroutineScope {
 				gates.map { gate -> async { runGate(gate) } }.awaitAll()
 			}
-		} ?: return PreventReason.DelayTimeout
+		} ?: return DelayFailure(PreventReason.DelayTimeout)
 
-	return if (results.any { it.isFailure }) PreventReason.DelayRejected else null
+	val failure = results.firstNotNullOfOrNull { it.exceptionOrNull() }
+	return failure?.let { DelayFailure(PreventReason.DelayRejected, it) }
 }
 
 // runCatching would swallow the CancellationException the timeout above cancels

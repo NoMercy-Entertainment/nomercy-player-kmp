@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.PlayerError
+import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.plugin.fakes.FakePluginHost
 import kotlin.test.Test
@@ -97,6 +98,9 @@ class PluginRegistryTest {
 			val host = FakePluginHost()
 			val registry = registry(host, CoroutineScope(StandardTestDispatcher(testScheduler)))
 			val plugin = Named("a", mutableListOf())
+			val changes = mutableListOf<String>()
+			host.on(CoreEvents.PluginInstalled) { changes += it.id + it.version }
+			host.on(CoreEvents.PluginDisposed) { changes += it.id }
 
 			registry.register(plugin)
 
@@ -105,6 +109,8 @@ class PluginRegistryTest {
 			val installed = host.emitted.single { it.first == "plugin:installed" }.second as Map<*, *>
 			assertEquals("a", installed["id"])
 			assertEquals("1.0.0", installed["version"])
+			registry.remove(plugin.id)
+			assertEquals(listOf("a" + plugin.manifest.version, "a"), changes)
 		}
 
 	@Test
@@ -225,6 +231,8 @@ class PluginRegistryTest {
 			val order = mutableListOf<String>()
 			val registry = registry(host, CoroutineScope(StandardTestDispatcher(testScheduler)))
 			val plugin = FailsInUse(order)
+			val failed = mutableListOf<String>()
+			host.on(CoreEvents.PluginFailed) { failed += it.id }
 
 			assertFailsWith<IllegalStateException> { registry.register(plugin) }
 			host.emit(EventKey<Int>("beat"), 1)
@@ -232,6 +240,7 @@ class PluginRegistryTest {
 			assertEquals(0, plugin.beats)
 			assertNull(registry.getById("fails"))
 			assertEquals(listOf("fails"), order)
+			assertEquals(listOf("fails"), failed)
 		}
 
 	@Test

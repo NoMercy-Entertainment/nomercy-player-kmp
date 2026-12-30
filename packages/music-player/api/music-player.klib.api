@@ -601,6 +601,7 @@ final class tv.nomercy.player.music/CrossfadeComplete { // tv.nomercy.player.mus
 }
 
 final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.music/CrossfadeOptions|null[0]
+    constructor <init>(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Double, kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double;kotlin.Double?){}[0]
     constructor <init>(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Long = ..., kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Long;kotlin.Double?){}[0]
     constructor <init>(kotlin/Long, kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Double? = ...) // tv.nomercy.player.music/CrossfadeOptions.<init>|<init>(kotlin.Long;kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Double?){}[0]
 
@@ -611,7 +612,7 @@ final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.musi
     final val duration // tv.nomercy.player.music/CrossfadeOptions.duration|{}duration[0]
         final fun <get-duration>(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.duration.<get-duration>|<get-duration>(){}[0]
     final val startAt // tv.nomercy.player.music/CrossfadeOptions.startAt|{}startAt[0]
-        final fun <get-startAt>(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.startAt.<get-startAt>|<get-startAt>(){}[0]
+        final fun <get-startAt>(): kotlin/Double // tv.nomercy.player.music/CrossfadeOptions.startAt.<get-startAt>|<get-startAt>(){}[0]
     final val startAtMs // tv.nomercy.player.music/CrossfadeOptions.startAtMs|{}startAtMs[0]
         final fun <get-startAtMs>(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.startAtMs.<get-startAtMs>|<get-startAtMs>(){}[0]
 
@@ -621,6 +622,7 @@ final class tv.nomercy.player.music/CrossfadeOptions { // tv.nomercy.player.musi
     final fun component4(): kotlin/Double? // tv.nomercy.player.music/CrossfadeOptions.component4|component4(){}[0]
     final fun copy(kotlin/Double? = ..., tv.nomercy.player.core.ports/CrossfadeCurve = ..., kotlin/Long = ..., kotlin/Double? = ...): tv.nomercy.player.music/CrossfadeOptions // tv.nomercy.player.music/CrossfadeOptions.copy|copy(kotlin.Double?;tv.nomercy.player.core.ports.CrossfadeCurve;kotlin.Long;kotlin.Double?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // tv.nomercy.player.music/CrossfadeOptions.equals|equals(kotlin.Any?){}[0]
+    final fun getStartAt(): kotlin/Long // tv.nomercy.player.music/CrossfadeOptions.getStartAt|getStartAt(){}[0]
     final fun hashCode(): kotlin/Int // tv.nomercy.player.music/CrossfadeOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // tv.nomercy.player.music/CrossfadeOptions.toString|toString(){}[0]
 }
@@ -822,6 +824,7 @@ open class tv.nomercy.player.music.transition/TransitionPlugin : tv.nomercy.play
 }
 
 open class tv.nomercy.player.music/NMMusicPlayer : tv.nomercy.player.core.controllers/ComposedPlayer { // tv.nomercy.player.music/NMMusicPlayer|null[0]
+    constructor <init>(kotlin/Function0<tv.nomercy.player.core.ports/AudioBackend>) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(kotlin.Function0<tv.nomercy.player.core.ports.AudioBackend>){}[0]
     constructor <init>(tv.nomercy.player.core.ports/AudioBackend, kotlin/String = ..., tv.nomercy.player.core.ports/Storage? = ..., tv.nomercy.player.core.ports/Fetcher? = ..., tv.nomercy.player.core.ports/Platform = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.AudioBackend;kotlin.String;tv.nomercy.player.core.ports.Storage?;tv.nomercy.player.core.ports.Fetcher?;tv.nomercy.player.core.ports.Platform){}[0]
     constructor <init>(tv.nomercy.player.core.ports/MediaBackend? = ..., tv.nomercy.player.core.ports/TransitionBackend? = ..., kotlinx.coroutines/CoroutineScope? = ..., kotlin/String = ..., tv.nomercy.player.core.ports/Storage? = ..., tv.nomercy.player.core.ports/Fetcher? = ..., tv.nomercy.player.core.ports/Platform = ...) // tv.nomercy.player.music/NMMusicPlayer.<init>|<init>(tv.nomercy.player.core.ports.MediaBackend?;tv.nomercy.player.core.ports.TransitionBackend?;kotlinx.coroutines.CoroutineScope?;kotlin.String;tv.nomercy.player.core.ports.Storage?;tv.nomercy.player.core.ports.Fetcher?;tv.nomercy.player.core.ports.Platform){}[0]
 

@@ -21,6 +21,7 @@ import tv.nomercy.player.core.events.CoreEvents
 import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.PluginDisabledPayload
 import tv.nomercy.player.core.events.PluginEnabledPayload
+import tv.nomercy.player.core.events.PluginOptsChangedPayload
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.player.PlayerConfig
@@ -181,6 +182,12 @@ public abstract class Plugin<O : Any> {
 	// Both the generic event and the plugin-scoped one, because a consumer
 	// watching every plugin and one watching this plugin are different
 	// listeners and neither should have to filter the other's stream.
+	internal fun <T : Any> announceOptions(value: T) {
+		val host = attachedHost ?: return
+		host.emit(CoreEvents.PluginOptsChanged, PluginOptsChangedPayload(id, value))
+		emit(EventKey("opts:changed"), value)
+	}
+
 	private fun <T> announceState(
 		key: EventKey<T>,
 		payload: T,

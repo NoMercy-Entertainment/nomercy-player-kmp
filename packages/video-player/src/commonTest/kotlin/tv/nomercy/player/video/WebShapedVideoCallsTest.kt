@@ -16,6 +16,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 class WebShapedVideoCallsTest {
+	@Test
+	fun factoryCreatesTheEngineUsedByThePlayer() =
+		runTest {
+			val engine = FakeVideoBackend()
+			val player = NMVideoPlayer(backendFactory = { engine })
+			assertSame(engine, player.backend())
+			player.dispose()
+		}
+
 	private class WindowBackend : FakeVideoBackend() {
 		val asked: MutableList<Pair<Double, Double?>> = mutableListOf()
 

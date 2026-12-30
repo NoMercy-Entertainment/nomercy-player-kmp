@@ -47,6 +47,13 @@ import tv.nomercy.player.core.ports.TransitionStrategy
 import tv.nomercy.player.core.ports.Translator
 import tv.nomercy.player.core.ports.UrlResolver
 
+public enum class AudioOutputLoss(
+	override val token: String,
+) : TokenEnum {
+	DEFAULT("default"),
+	PAUSE("pause"),
+}
+
 // What to do about the screen blanking during playback.
 public enum class WakeLockPolicy(
 	override val token: String,
@@ -157,6 +164,7 @@ public data class PlayerConfig(
 	/** Who gets the token and the headers of this player. Null: nothing is added to a request. */
 	val auth: AuthConfig? = null,
 	val seekStep: Double = SKIP_SECONDS,
+	@get:Deprecated("Use audioOutputLoss", ReplaceWith("audioOutputLoss == AudioOutputLoss.PAUSE"))
 	val pauseOnOutputLoss: Boolean = audioFocus,
 	/** Omit for the platform route. A factory returning null disables routing. */
 	val audioOutputRouter: (() -> AudioOutputRouter?)? = null,
@@ -197,6 +205,17 @@ public data class PlayerConfig(
 	val subtitleStyleStore: SubtitleStyleStore? = null,
 	val similarityEngine: SimilaritySource<PlaylistItem>? = null,
 ) {
+	public val audioOutputLoss: AudioOutputLoss =
+		if (pauseOnOutputLoss) AudioOutputLoss.PAUSE else AudioOutputLoss.DEFAULT
+
+	public constructor(
+		audioOutputLoss: AudioOutputLoss,
+		audioFocus: Boolean = SettingDefaults.AUDIO_FOCUS,
+	) : this(audioFocus = audioFocus, pauseOnOutputLoss = audioOutputLoss == AudioOutputLoss.PAUSE)
+
+	public fun copy(audioOutputLoss: AudioOutputLoss): PlayerConfig =
+		copy(pauseOnOutputLoss = audioOutputLoss == AudioOutputLoss.PAUSE)
+
 	public constructor(recoveryLimits: RecoveryLimits) : this() {
 		this.recoveryLimits = recoveryLimits
 	}

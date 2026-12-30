@@ -15,6 +15,7 @@ import tv.nomercy.player.core.events.ProgressPayload
 import tv.nomercy.player.core.events.RateChange
 import tv.nomercy.player.core.events.SeekStepChange
 import tv.nomercy.player.core.events.TimeState
+import tv.nomercy.player.core.events.remainingSeconds
 import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerConfig
@@ -398,7 +399,7 @@ public class TimeController(
 			// Never negative. A backend reporting a position past a duration it
 			// has not refreshed yet is ordinary at the end of an item, and a
 			// chrome rendering "-3s remaining" looks broken.
-			remaining = (total - position).coerceAtLeast(0.0),
+			remaining = remainingSeconds(total, position),
 			// Zero rather than a division by zero, which is the whole of a live
 			// stream: the duration is unknown and a progress bar has nothing to
 			// fill against.
@@ -413,7 +414,7 @@ public class TimeController(
 		val target: Double = rate.coerceIn(MIN_RATE, MAX_RATE)
 		val outcome = ctx.dispatchBefore(CoreEvents.BeforePlaybackRate, RateChange(target))
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.PlaybackRatePrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.PlaybackRatePrevented, PreventedAction(outcome, opts.source))
 			return
 		}
 

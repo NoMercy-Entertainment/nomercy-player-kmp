@@ -46,8 +46,10 @@ public object CoreEvents {
 	/** Sign-in is ready for requests. */
 	public val AuthReady: EventKey<Unit> = EventKey("authReady")
 
-	/** Sign-in could not be made ready. */
-	public val AuthReadyError: EventKey<PlayerErrorEvent> = EventKey("authReadyError")
+	private val authReadyErrorKey: EventKey<PlayerErrorEvent> = EventKey("authReadyError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val AuthReadyError: EventKey<PlayerErrorEvent> = authReadyErrorKey
 
 	/** The player uses another engine now. */
 	public val BackendChanged: EventKey<BackendChangedPayload> = EventKey("backend:changed")
@@ -190,8 +192,10 @@ public object CoreEvents {
 	/** The settings of the player are complete. */
 	public val ConfigResolved: EventKey<ConfigResolvedPayload> = EventKey("configResolved")
 
-	/** The settings could not be completed. */
-	public val ConfigResolvedError: EventKey<PlayerErrorEvent> = EventKey("configResolvedError")
+	private val configResolvedErrorKey: EventKey<PlayerErrorEvent> = EventKey("configResolvedError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val ConfigResolvedError: EventKey<PlayerErrorEvent> = configResolvedErrorKey
 
 	/** A timed line became active. */
 	public val CueEnter: EventKey<CueEvent> = EventKey("cue:enter")
@@ -275,8 +279,10 @@ public object CoreEvents {
 	 */
 	public val MediaReady: EventKey<Unit> = EventKey("mediaReady")
 
-	/** The media stage of setup failed. */
-	public val MediaReadyError: EventKey<PlayerErrorEvent> = EventKey("mediaReadyError")
+	private val mediaReadyErrorKey: EventKey<PlayerErrorEvent> = EventKey("mediaReadyError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val MediaReadyError: EventKey<PlayerErrorEvent> = mediaReadyErrorKey
 
 	/** A listener refused a change to the player. */
 	public val MutationPrevented: EventKey<MutationPreventedPayload> = EventKey("mutationPrevented")
@@ -381,14 +387,18 @@ public object CoreEvents {
 	/** All plugins are registered. */
 	public val PluginsRegistered: EventKey<Unit> = EventKey("pluginsRegistered")
 
-	/** The registration of the plugins failed to finish. */
-	public val PluginsRegisteredError: EventKey<PlayerErrorEvent> = EventKey("pluginsRegisteredError")
+	private val pluginsRegisteredErrorKey: EventKey<PlayerErrorEvent> = EventKey("pluginsRegisteredError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val PluginsRegisteredError: EventKey<PlayerErrorEvent> = pluginsRegisteredErrorKey
 
 	/** The plugins are about to be registered. */
 	public val PluginsRegistering: EventKey<Unit> = EventKey("pluginsRegistering")
 
-	/** The registration of the plugins failed to start. */
-	public val PluginsRegisteringError: EventKey<PlayerErrorEvent> = EventKey("pluginsRegisteringError")
+	private val pluginsRegisteringErrorKey: EventKey<PlayerErrorEvent> = EventKey("pluginsRegisteringError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val PluginsRegisteringError: EventKey<PlayerErrorEvent> = pluginsRegisteringErrorKey
 
 	/** All queued preload assets have been fetched successfully. */
 	public val PreloadComplete: EventKey<PreloadCompletePayload> = EventKey("preloadComplete")
@@ -484,8 +494,10 @@ public object CoreEvents {
 	/** Setup started for this container. */
 	public val SetupStart: EventKey<SetupStartPayload> = EventKey("setupStart")
 
-	/** The first stage of setup failed. */
-	public val SetupStartError: EventKey<PlayerErrorEvent> = EventKey("setupStartError")
+	private val setupStartErrorKey: EventKey<PlayerErrorEvent> = EventKey("setupStartError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val SetupStartError: EventKey<PlayerErrorEvent> = setupStartErrorKey
 
 	/** Shuffle was turned on or off. */
 	public val Shuffle: EventKey<ShuffleChange> = EventKey("shuffle")
@@ -508,8 +520,10 @@ public object CoreEvents {
 	/** A listener refused the stop. */
 	public val StopPrevented: EventKey<PreventedAction> = EventKey("stopPrevented")
 
-	/** The stream says that it is encrypted. */
-	public val StreamEncrypted: EventKey<StreamEncryptedPayload> = EventKey("stream:encrypted")
+	private val streamEncryptedKey: EventKey<StreamEncryptedPayload> = EventKey("stream:encrypted")
+
+	@get:Deprecated("Native engines handle encryption without exposing initialization data.")
+	public val StreamEncrypted: EventKey<StreamEncryptedPayload> = streamEncryptedKey
 
 	/** The stream reader failed. */
 	public val StreamError: EventKey<StreamError> = EventKey("stream:error")
@@ -529,8 +543,10 @@ public object CoreEvents {
 	/** The stream readers are ready. */
 	public val StreamsReady: EventKey<Unit> = EventKey("streamsReady")
 
-	/** The stream readers could not be made ready. */
-	public val StreamsReadyError: EventKey<PlayerErrorEvent> = EventKey("streamsReadyError")
+	private val streamsReadyErrorKey: EventKey<PlayerErrorEvent> = EventKey("streamsReadyError")
+
+	@get:Deprecated("Setup has no separate failure at this stage. Handle the setup failure directly.")
+	public val StreamsReadyError: EventKey<PlayerErrorEvent> = streamsReadyErrorKey
 
 	/** `itemChange` is set when a new item started, so nobody picked this track. */
 	public val Subtitle: EventKey<SubtitlePayload> = EventKey("subtitle")
@@ -603,7 +619,7 @@ public object CoreEvents {
 			AuthFailed,
 			AuthRefreshed,
 			AuthReady,
-			AuthReadyError,
+			authReadyErrorKey,
 			BackendChanged,
 			BackendError,
 			BackendLoaded,
@@ -638,7 +654,7 @@ public object CoreEvents {
 			Chapter,
 			Chapters,
 			ConfigResolved,
-			ConfigResolvedError,
+			configResolvedErrorKey,
 			CueEnter,
 			CueExit,
 			DescriptionCue,
@@ -663,7 +679,7 @@ public object CoreEvents {
 			ListenersChanged,
 			LoadPrevented,
 			MediaReady,
-			MediaReadyError,
+			mediaReadyErrorKey,
 			MutationPrevented,
 			Mute,
 			MutePrevented,
@@ -695,9 +711,9 @@ public object CoreEvents {
 			PluginOptsChanged,
 			PluginWarning,
 			PluginsRegistered,
-			PluginsRegisteredError,
+			pluginsRegisteredErrorKey,
 			PluginsRegistering,
-			PluginsRegisteringError,
+			pluginsRegisteringErrorKey,
 			PreloadComplete,
 			PreloadError,
 			PreloadProgress,
@@ -725,7 +741,7 @@ public object CoreEvents {
 			SeekPrevented,
 			SeekStep,
 			SetupStart,
-			SetupStartError,
+			setupStartErrorKey,
 			Shuffle,
 			ShufflePrevented,
 			SourceChosen,
@@ -733,14 +749,14 @@ public object CoreEvents {
 			SourceSwitched,
 			Stop,
 			StopPrevented,
-			StreamEncrypted,
+			streamEncryptedKey,
 			StreamError,
 			StreamFragmentLoaded,
 			StreamLevelConsidered,
 			StreamLevelSwitched,
 			StreamManifestLoaded,
 			StreamsReady,
-			StreamsReadyError,
+			streamsReadyErrorKey,
 			Subtitle,
 			SubtitleCue,
 			SubtitlePrevented,

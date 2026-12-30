@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import tv.nomercy.player.core.errors.CoreErrorCodes
 import tv.nomercy.player.core.errors.PlayerError
 import tv.nomercy.player.core.events.CoreEvents
+import tv.nomercy.player.core.events.PlaylistErrorPayload
 import tv.nomercy.player.core.events.PlayerErrorEvent
 import tv.nomercy.player.core.media.PlaylistItem
 import tv.nomercy.player.core.ports.FetchOptions
@@ -120,10 +121,13 @@ class LoadQueueTest {
 	fun aPlaylistThatNeverArrivedIsAFetchError() =
 		runTest {
 			val (player, _) = playerFetching(503, "")
+			val events = mutableListOf<PlaylistErrorPayload>()
+			player.on(CoreEvents.PlaylistError) { events += it }
 
 			val failure: PlayerError = assertFailsWith { player.loadQueue("https://server.test/p", ::linesParser) }
 
 			assertEquals(CoreErrorCodes.PLAYLIST_FETCH_ERROR, failure.code)
+			assertEquals(listOf(PlaylistErrorPayload("https://server.test/p", failure, failure.code)), events)
 			assertTrue(failure.isHttp(5), "the status did not reach the error's context")
 		}
 

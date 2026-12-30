@@ -10,6 +10,7 @@ package tv.nomercy.player.core.plugins.audio
 
 import tv.nomercy.player.core.dsp.AudioSpectrum
 import tv.nomercy.player.core.dsp.SpectrumHistory
+import tv.nomercy.player.core.events.EventKey
 import tv.nomercy.player.core.events.Subscription
 import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
@@ -54,6 +55,8 @@ public open class SpectrumPlugin(
 
 	private var tap: Subscription? = null
 
+	override fun use(): Unit = ensureTap()
+
 	private var latest: VisualizationFrame? = null
 
 	private var synthetic: Boolean = false
@@ -74,7 +77,7 @@ public open class SpectrumPlugin(
 		return Subscription { listeners.remove(fn) }
 	}
 
-	// Opened once, on the first listener, and never re-opened while it is live.
+	// Player events and direct listeners share one tap.
 	// Opening a second would leave the first orphaned in the graph, still
 	// running its FFT with nobody reading the result.
 	private fun ensureTap() {
@@ -115,6 +118,9 @@ public open class SpectrumPlugin(
 	// would otherwise be mutating the list being walked.
 	private fun deliver(frame: VisualizationFrame) {
 		latest = frame
+		val levels = frame.bandEnergies
+		val energy = BandEnergy(levels.bass, levels.mid, levels.treble)
+		emit(FRAME, SpectrumEvents.Frame(frame, energy))
 		for (listener in listeners.toList()) listener(frame)
 	}
 
@@ -181,6 +187,7 @@ public open class SpectrumPlugin(
 
 	public open fun smoothingTimeConstant(value: Double) {
 		history.smoothingTimeConstant = value
+		announceOptions(options())
 	}
 
 	public open fun available(): Boolean = graph != null
@@ -207,8 +214,15 @@ public open class SpectrumPlugin(
 	 * draw something.
 	 */
 	public open fun fftSize(samples: Int) {
-		graph?.fftSize(nearestFftSize(samples))
+		graph?.fftSize(nearestFftSize(samples)) ?: return
+		announceOptions(options())
 	}
+
+	public fun options(): SpectrumOptions =
+		SpectrumOptions(
+			fftSize = FftSize.entries.firstOrNull { it.bins == fftSize() },
+			smoothingTimeConstant = smoothingTimeConstant(),
+		)
 
 	// The tap is the plugin's, not the listeners'. A host tearing the plugin
 	// down while a view still holds a subscription must still stop the graph
@@ -240,3 +254,4 @@ private fun nearestFftSize(samples: Int): Int =
 	FFT_SIZES.minByOrNull { size -> kotlin.math.abs(size - samples) } ?: DEFAULT_FFT_SIZE
 
 private val FFT_SIZES: List<Int> = listOf(256, 512, 1024, 2048, 4096)
+private val FRAME = EventKey<SpectrumEvents.Frame>("frame")

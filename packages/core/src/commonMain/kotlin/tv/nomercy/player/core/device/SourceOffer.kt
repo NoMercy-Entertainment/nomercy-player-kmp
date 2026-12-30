@@ -102,6 +102,7 @@ public data class VideoFacts(
 	/** Null only when the server says it does not know it. */
 	val chroma: Chroma? = Chroma.YUV420,
 	/** Null only when the server says it does not know it. */
+	@get:Deprecated("Use interlaced", ReplaceWith("interlaced"))
 	val isInterlaced: Boolean? = false,
 	/** The Dolby Vision profile: 5, 7, 8.1, 8.4 or 10. */
 	val hdrVersion: String? = null,
@@ -110,7 +111,17 @@ public data class VideoFacts(
 	val level: String? = null,
 	/** In bits per second, picture only. */
 	val bitrate: Int? = null,
-)
+) {
+	public val interlaced: Boolean? = isInterlaced
+
+	public constructor(
+		interlaced: Boolean?,
+		codec: VideoCodec,
+		width: Int,
+		height: Int,
+		frameRate: Double? = null,
+	) : this(codec, width, height, frameRate, isInterlaced = interlaced)
+}
 
 /** One sound track of a source. A null is not judged, except [channels]: that is not known. */
 public data class SoundFacts(
@@ -118,11 +129,22 @@ public data class SoundFacts(
 	val channels: Int? = null,
 	/** lc, he, he_v2, xhe, joc, atmos, core, hra, hd_ma or x. */
 	val version: String? = null,
+	@get:Deprecated("Use sampleRate", ReplaceWith("sampleRate"))
 	val sampleRateHz: Int? = null,
 	val bitDepth: Int? = null,
 	/** ISO 639-2. */
 	val language: String? = null,
-)
+) {
+	public val sampleRate: Int? = sampleRateHz
+
+	public constructor(
+		sampleRate: Int?,
+		codec: SoundCodec,
+		channels: Int? = null,
+		bitDepth: Int? = null,
+		language: String? = null,
+	) : this(codec, channels, sampleRateHz = sampleRate, bitDepth = bitDepth, language = language)
+}
 
 /** Something that can be judged and chosen. */
 public sealed interface PlayableSource {

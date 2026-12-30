@@ -27,6 +27,18 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VolumeRoutingTest {
+	@Test
+	fun restoresStoredVolumeAndMuteBeforeAnyVolumeEvent() =
+		runTest {
+			val storage = FakeStorage()
+			storage.set("nmplayer-volume-memory-volume", """{"level":37,"muted":true}""")
+			val output = RecordingVolume()
+			val player = FakePlayer(scope = backgroundScope, rootStorage = storage)
+			player.plugins.register(VolumeMemoryPlugin(output))
+			runCurrent()
+			assertEquals(listOf("volume:37", "mute"), output.calls)
+		}
+
 	private val curve =
 		EqBands.DEFAULT.mapIndexed { index, band ->
 			band.copy(gainDb = -3.0, bandwidth = 1.5 + index / 10.0)

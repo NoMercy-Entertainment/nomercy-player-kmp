@@ -99,11 +99,20 @@ class EqualizerPersistenceTest {
 		runTest {
 			val storage = FakeStorage()
 			val equalizer = EqualizerPlugin(FakeDspGraph(), EqualizerOptions(persistKey = DEFAULT_PERSIST_KEY))
-			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(equalizer)
-
+			val player = FakePlayer(scope = pluginScope(), rootStorage = storage)
+			val order = mutableListOf<String>()
+			val changes = mutableListOf<EqualizerEvents.Changed>()
+			player.on(EqualizerEventKeys.ReadyOnPlayer) { order += "ready" }
+			player.on(EqualizerEventKeys.ChangedOnPlayer) { changes += it }
+			player.on(EqualizerEventKeys.SavedOnPlayer) { order += storage.entries.keys.single() }
+			player.plugins.register(equalizer)
+			runCurrent()
 			equalizer.preset("Rock")
 			runCurrent()
 
+			assertEquals(listOf("ready", "nmplayer-equalizer-state"), order)
+			assertEquals("Rock", changes.single().selectedPreset)
+			assertEquals(EqPresets.ROCK.values, changes.single().bands)
 			assertTrue(
 				storage.entries.containsKey("nmplayer-equalizer-state"),
 				"written under ${storage.entries.keys}",

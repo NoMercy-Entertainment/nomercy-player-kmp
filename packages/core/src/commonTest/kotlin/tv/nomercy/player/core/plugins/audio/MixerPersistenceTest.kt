@@ -54,11 +54,15 @@ class MixerPersistenceTest {
 		runTest {
 			val storage = FakeStorage()
 			val mixer = MixerPlugin(RecordingGraph(), MixerOptions(persistKey = DEFAULT_PERSIST_KEY))
-			FakePlayer(scope = pluginScope(), rootStorage = storage).plugins.register(mixer)
+			val player = FakePlayer(scope = pluginScope(), rootStorage = storage)
+			val saved = mutableListOf<String>()
+			player.on(MixerEvents.SavedOnPlayer) { saved += storage.entries.keys.single() }
+			player.plugins.register(mixer)
 
 			mixer.gain(3.0)
 			runCurrent()
 
+			assertEquals(listOf("nmplayer-mixer-state"), saved)
 			assertTrue(
 				storage.entries.containsKey("nmplayer-mixer-state"),
 				"written under ${storage.entries.keys}",

@@ -40,7 +40,12 @@ public data class QualityLevel(
 	// False for a rendition this device cannot play; [refusal] says why.
 	val supported: Boolean = true,
 	val refusal: ReasonCode? = null,
-)
+) {
+	public var index: Int? = null
+		private set
+
+	internal fun atIndex(position: Int): QualityLevel = copy().also { it.index = position }
+}
 
 // An audio rendition. Selected by language and label, because "English" and
 // "English (Commentary)" are different tracks a viewer chooses between.
@@ -54,6 +59,11 @@ public data class AudioTrack(
 	val sampleRateHz: Int? = null,
 	val bitDepth: Int? = null,
 ) {
+	public var default: Boolean? = null
+		private set
+
+	internal fun withDefault(isDefault: Boolean): AudioTrack = apply { default = isDefault }
+
 	/** The same question the pick of the main track asks, so a chip never says otherwise. */
 	public val isLossless: Boolean get() = isLosslessCodec(codec)
 }
@@ -89,7 +99,14 @@ public data class SubtitleTrack(
 	// Where the server hands this file out in time windows, the web's `windows`.
 	// Resolved and authorized like url. Null: only the whole file exists.
 	val windows: String? = null,
-)
+) {
+	public val ext: String? get() = url?.let { UrlResolution.resolve(it, null).ext.ifEmpty { null } }
+	public val type: String? get() = if (forced) "forced" else null
+	public var default: Boolean? = null
+		private set
+
+	internal fun withDefault(isDefault: Boolean): SubtitleTrack = apply { default = isDefault }
+}
 
 public const val SUBTITLE_KIND_SUBTITLES: String = "subtitles"
 public const val SUBTITLE_KIND_DESCRIPTIONS: String = "descriptions"

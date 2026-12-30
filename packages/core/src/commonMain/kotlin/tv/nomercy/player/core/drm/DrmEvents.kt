@@ -24,11 +24,13 @@ import tv.nomercy.player.core.plugin.pluginEventKey
 public object DrmEvents {
 	public val Unsupported: EventKey<DrmUnsupported> = EventKey("unsupported")
 
+	@get:Deprecated("Native license requests have no key session ID. Handle the fetchLicense failure directly.")
 	public val KeyError: EventKey<DrmKeyError> = EventKey("key:error")
 
 	public val UnsupportedOnPlayer: EventKey<DrmUnsupported> =
 		pluginEventKey(DrmPlugin.Manifest, "unsupported")
 
+	@get:Deprecated("Native license requests have no key session ID. Handle the fetchLicense failure directly.")
 	public val KeyErrorOnPlayer: EventKey<DrmKeyError> =
 		pluginEventKey(DrmPlugin.Manifest, "key:error")
 }

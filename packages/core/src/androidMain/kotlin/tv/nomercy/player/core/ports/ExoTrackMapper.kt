@@ -74,7 +74,7 @@ public object ExoTrackMapper {
 				codec = ExoFormatMapper.codecFamily(format.codecs, format.sampleMimeType),
 				sampleRateHz = format.sampleRate.takeIf { it != Format.NO_VALUE },
 				bitDepth = BIT_DEPTHS[format.pcmEncoding],
-			)
+			).withDefault(format.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0)
 		}
 
 	// One entry per audio track, in the same flat order as audioTracks(), with
@@ -123,7 +123,7 @@ public object ExoTrackMapper {
 				// a chrome that ignored it shows two identical-looking English
 				// entries the viewer has to guess between.
 				forced = format.selectionFlags and C.SELECTION_FLAG_FORCED != 0,
-			)
+			).withDefault(format.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0)
 		}
 
 	// The selected video format, or null when the engine is adapting. Null is

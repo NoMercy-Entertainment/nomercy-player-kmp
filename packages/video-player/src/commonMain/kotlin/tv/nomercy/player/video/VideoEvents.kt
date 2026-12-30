@@ -19,36 +19,23 @@ public object VideoEvents {
 	/** The list of audio tracks is known or changed. */
 	public val AudioTracks: EventKey<AudioTracksChange> = EventKey("audioTracks")
 
-	/**
-	 * Navigation intent emitted by the DesktopUiPlugin back button.
-	 * The player itself has no navigation stack — consumers wire a listener
-	 * and handle routing (e.g. router.back(), close the player modal).
-	 * The back button in the UI is only visible when at least one listener
-	 * is registered (checked via `player.hasListeners('back')` at ready time).
-	 */
-	public val Back: EventKey<Unit> = EventKey("back")
+	private val backKey: EventKey<Unit> = EventKey("back")
+
+	@get:Deprecated("Native controls use host callbacks for back requests.")
+	public val Back: EventKey<Unit> = backKey
 
 	/** Enough data is there to start playback. */
 	public val CanPlay: EventKey<Unit> = EventKey("canplay")
 
-	/**
-	 * Cast intent emitted by the DesktopUiPlugin top-bar cast button. The player
-	 * has no opinion on how a device gets picked or how playback gets handed
-	 * off; it only surfaces the click. Consumers wire a listener and open their
-	 * own device picker — never route it through `CastSenderPlugin` /
-	 * `session.loadMedia()`. Opt-in via `DesktopUiButtonOptions.cast` (default
-	 * off) — unlike back/close, visibility does NOT depend on listener presence.
-	 */
-	public val Cast: EventKey<Unit> = EventKey("cast")
+	private val castKey: EventKey<Unit> = EventKey("cast")
 
-	/**
-	 * Close intent emitted by the DesktopUiPlugin close button.
-	 * The player itself has no window/modal concept — consumers wire a listener
-	 * and handle dismissal (e.g. hide the player overlay).
-	 * The close button is only visible when at least one listener is registered
-	 * (checked via `player.hasListeners('close')` at ready time).
-	 */
-	public val Close: EventKey<Unit> = EventKey("close")
+	@get:Deprecated("Native controls use host callbacks for cast requests.")
+	public val Cast: EventKey<Unit> = castKey
+
+	private val closeKey: EventKey<Unit> = EventKey("close")
+
+	@get:Deprecated("Native controls use host callbacks for close requests.")
+	public val Close: EventKey<Unit> = closeKey
 
 	/**
 	 * OSD toast request — plugins emit this instead of rendering text themselves.
@@ -123,10 +110,10 @@ public object VideoEvents {
 		listOf(
 			AspectRatio,
 			AudioTracks,
-			Back,
+			backKey,
 			CanPlay,
-			Cast,
-			Close,
+			castKey,
+			closeKey,
 			DisplayMessage,
 			Fullscreen,
 			Levels,

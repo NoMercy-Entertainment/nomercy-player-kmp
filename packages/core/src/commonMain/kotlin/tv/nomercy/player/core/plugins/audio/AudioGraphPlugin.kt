@@ -81,6 +81,8 @@ public open class AudioGraphPlugin(
 
 	public fun isReady(): Boolean = graph != null
 
+	public fun eqEnabled(): Boolean = opts.eqEnabled
+
 	override fun use() {
 		val live: AudioDspGraph =
 			graph ?: run {
@@ -105,6 +107,7 @@ public open class AudioGraphPlugin(
 	public fun eqEnabled(enabled: Boolean) {
 		val live: AudioDspGraph = graph ?: return
 		live.eqEnabled(enabled)
+		opts = opts.copy(eqEnabled = enabled)
 		emit(AudioGraphEvents.ChainRebuilt, Unit)
 	}
 }

@@ -27,6 +27,7 @@ import tv.nomercy.player.core.player.ActionOptions
 import tv.nomercy.player.core.player.ActionSource
 import tv.nomercy.player.core.player.PlayState
 import tv.nomercy.player.core.player.PlayerPhase
+import tv.nomercy.player.core.player.PreventedReason
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.ports.EngineFailure
 import tv.nomercy.player.core.ports.LiveStreamBackend
@@ -89,7 +90,7 @@ public class TransportController(
 			@Suppress("TooGenericExceptionCaught") cause: Throwable,
 		) {
 			if (ctx.loadsRequested == load) undoPlay(priorPhase, opts)
-			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(BACKEND_REFUSED, opts.source))
+			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(PreventedReason.BACKEND_REFUSED.id, opts.source, cause))
 			throw cause
 		}
 	}
@@ -115,7 +116,7 @@ public class TransportController(
 		ctx.awaitOpenLoad()
 		val isWanted: Boolean = asked == ctx.halts && load == ctx.loadsRequested
 		if (isWanted && ctx.isLoadRefused) {
-			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(NOTHING_LOADED, opts.source))
+			ctx.emit(CoreEvents.PlayPrevented, PreventedAction(PreventedReason.NOTHING_LOADED.id, opts.source))
 		}
 		return isWanted && ctx.loadedItemId != null
 	}
@@ -327,7 +328,7 @@ public class TransportController(
 		val target = SeekPosition(ctx.seekTarget(seconds), opts.source)
 		val outcome: BeforeDispatchResult<SeekPosition> = ctx.dispatchBefore(CoreEvents.BeforeSeek, target)
 		if (outcome.prevented) {
-			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome.reason, opts.source))
+			ctx.emit(CoreEvents.SeekPrevented, PreventedAction(outcome, opts.source))
 		}
 
 		if (outcome.prevented || !outcome.data.time.isSafeSeek()) return false
@@ -412,15 +413,8 @@ public class TransportController(
 	): Boolean {
 		val outcome: BeforeDispatchResult<ActionOptions> = ctx.dispatchBefore(before, opts)
 		if (!outcome.prevented) return true
-		ctx.emit(prevented, PreventedAction(outcome.reason, opts.source))
+		ctx.emit(prevented, PreventedAction(outcome, opts.source))
 		return false
-	}
-
-	private companion object {
-		// The web trio's wire value, matched exactly — a listener written
-		// against either trio reads the same string.
-		const val BACKEND_REFUSED: String = "backend-refused"
-		private const val NOTHING_LOADED: String = "nothing-loaded"
 	}
 }
 

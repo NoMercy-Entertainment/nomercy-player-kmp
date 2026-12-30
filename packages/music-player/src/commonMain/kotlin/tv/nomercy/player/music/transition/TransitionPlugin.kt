@@ -22,11 +22,10 @@ import tv.nomercy.player.core.plugin.Plugin
 import tv.nomercy.player.core.plugin.PluginManifest
 import tv.nomercy.player.core.plugin.pluginEventKey
 import tv.nomercy.player.music.CrossfadeOptions
+import tv.nomercy.player.music.MILLIS_PER_SECOND
 import tv.nomercy.player.music.MusicEvents
 import tv.nomercy.player.music.NMMusicPlayer
 import kotlin.math.roundToLong
-
-private const val MILLIS_PER_SECOND: Double = 1_000.0
 
 /** A server-supplied file to sound between the playing item and [nextItem]. */
 public data class TransitionRequest(
@@ -381,7 +380,7 @@ public open class TransitionPlugin(
 			val ran: Boolean =
 				player.crossfadeTo(
 					item,
-					CrossfadeOptions(duration = fadeSeconds(), startAt = startAtMs, at = at),
+					CrossfadeOptions(duration = fadeSeconds(), startAt = startAtMs / MILLIS_PER_SECOND, at = at),
 				)
 			if (ran) player.adoptCrossfaded(item)
 			return ran
