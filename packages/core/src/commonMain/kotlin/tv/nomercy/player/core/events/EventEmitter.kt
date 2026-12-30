@@ -32,7 +32,6 @@ public class EventEmitter<E> {
 	// Carries the calls. The list above only remembers who registered what, so
 	// off() and a repeat on() work the same on any bus.
 	private var bus: PlayerEventBus = MapEventBus()
-	private var closed = false
 
 	// The events being dispatched right now, outermost first, because a
 	// listener that emits is inside two of them.
@@ -315,17 +314,6 @@ public class EventEmitter<E> {
 			closed = true
 			for ((name, registered) in listeners) {
 				for (listener in registered) bus.off(name, listener.invoke)
-			}
-			listeners.clear()
-			firehose.clear()
-		}
-	}
-
-	internal fun close() {
-		synchronized(listenersLock) {
-			closed = true
-			for ((name, registered) in listeners) {
-				registered.forEach { bus.off(name, it.invoke) }
 			}
 			listeners.clear()
 			firehose.clear()
