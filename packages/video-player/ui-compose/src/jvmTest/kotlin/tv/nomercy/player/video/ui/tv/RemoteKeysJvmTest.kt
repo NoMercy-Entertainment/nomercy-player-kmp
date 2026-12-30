@@ -8,21 +8,31 @@
 
 package tv.nomercy.player.video.ui.tv
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
 import tv.nomercy.player.video.tv.Cancellable
 import tv.nomercy.player.video.tv.TvChromeCallbacks
 import tv.nomercy.player.video.tv.TvChromeContent
 import tv.nomercy.player.video.tv.TvChromeController
 import tv.nomercy.player.video.tv.TvChromeItem
 import tv.nomercy.player.video.tv.TvDialog
+import tv.nomercy.player.video.tv.TvTrack
 import tv.nomercy.player.video.tv.TvTransportState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,6 +109,50 @@ class RemoteKeysJvmTest {
 			waitForIdle()
 			assertEquals(listOf("play"), whileHeld)
 			assertEquals(whileHeld, actions)
+		}
+
+	// access-and-input/dialog-focus
+	@Test
+	fun tabAndReverseTabWrapInsideTheAudioDialog() =
+		runComposeUiTest {
+			val first = TvTrack("one", "Original", isCurrent = true)
+			val last = TvTrack("two", "Commentary")
+			setContent {
+				Box(Modifier.size(24.dp).focusable())
+				TvTrackDialog(listOf(first, last), onSelect = {}, title = strings.language, tag = AUDIO_TAG)
+				Box(Modifier.size(24.dp).focusable())
+			}
+			waitForIdle()
+			val original = onNodeWithContentDescription(first.label)
+			val commentary = onNodeWithContentDescription(last.label)
+			original.assertIsFocused().performKeyInput { pressKey(Key.Tab) }
+			waitForIdle()
+			commentary.assertIsFocused().performKeyInput { pressKey(Key.Tab) }
+			waitForIdle()
+			val wrappedForward = original.fetchSemanticsNode().config[SemanticsProperties.Focused]
+			original.requestFocus()
+			original.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+			waitForIdle()
+			val wrappedBack = commentary.fetchSemanticsNode().config[SemanticsProperties.Focused]
+			assertEquals(true to true, wrappedForward to wrappedBack)
+		}
+
+	// access-and-input/range-keys
+	@Test
+	fun aRightArrowMovesOnlyThePreviewUntilTheViewerConfirms() =
+		runComposeUiTest {
+			val controller = openPlayer(opening = false)
+			press(Key.DirectionRight)
+			assertTrue(controller.ui.value.seekMode)
+			val strip = onNodeWithTag(SEEK_TAG)
+			strip.assertContentDescriptionEquals("1:00")
+			strip.performKeyInput { pressKey(Key.DirectionRight) }
+			waitForIdle()
+			strip.assertContentDescriptionEquals("1:10")
+			assertEquals(listOf("pause"), actions)
+			strip.performKeyInput { pressKey(Key.Enter) }
+			waitForIdle()
+			assertEquals(listOf("pause", "seek 70.0"), actions)
 		}
 
 	private fun ComposeUiTest.press(key: Key) {

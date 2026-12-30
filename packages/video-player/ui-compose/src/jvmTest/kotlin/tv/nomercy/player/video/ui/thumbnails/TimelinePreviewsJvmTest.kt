@@ -25,10 +25,13 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 
 class TimelinePreviewsJvmTest {
 	// line-start/seek-sprite-decoded-small
+	// picture/multiple-rows
 	@Test
-	fun theLastTileKeepsItsOriginalPixelsBeyondFullHd() {
+	fun scrubbingToTheLastRowKeepsItsOriginalPixelsBeyondFullHd() {
 		val surface = Surface.makeRasterN32Premul(2240, 1260)
-		val tile = SpriteCue(0.0, 10.0, "sheet.png", x = 1920, y = 1080, width = 320, height = 180)
+		val tile = SpriteCue(10.0, 20.0, "sheet.png", x = 1920, y = 1080, width = 320, height = 180)
+		val frames = listOf(tile.copy(start = 0.0, end = 10.0, y = 0), tile)
+		surface.canvas.clear(Color.RED)
 		val paint = Paint().apply { color = Color.makeRGB(0, 0, 255) }
 		surface.canvas.drawRect(Rect.makeXYWH(1920f, 1080f, 320f, 180f), paint)
 		val snapshot = surface.makeImageSnapshot()
@@ -38,9 +41,10 @@ class TimelinePreviewsJvmTest {
 		surface.close()
 		val scope = CoroutineScope(Dispatchers.Unconfined)
 		try {
-			val source = assertNotNull(spriteTileSource(bytes, listOf(tile), scope))
+			val source = PreviewSprite(frames, assertNotNull(spriteTileSource(bytes, frames, scope)))
 			try {
-				val frame = assertNotNull(source.frame(0))
+				assertEquals(ComposeColor.Red, assertNotNull(source.frameAt(9.0)).toPixelMap()[319, 179])
+				val frame = assertNotNull(source.frameAt(10.0))
 				assertEquals(320, frame.width)
 				assertEquals(180, frame.height)
 				assertEquals(ComposeColor.Blue, frame.toPixelMap()[319, 179])

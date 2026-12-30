@@ -24,7 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import tv.nomercy.player.core.device.FormFactor
 import tv.nomercy.player.core.player.PlayState
@@ -161,23 +161,11 @@ abstract class VideoChromeGate {
 		}
 
 	@Test
-	fun theScrubberIsThereToDragAlong() =
+	fun theDraggableScrubberUsesThePlayersOwnBar() =
 		runComposeUiTest {
 			mount(player())
 
 			onNodeWithTag(SCRUBBER_TAG).assertExists()
-		}
-
-	@Test
-	fun andItIsTheChromesOwnBarThatIsDrawn() =
-		runComposeUiTest {
-			// Two ChapterProgressBar composables exist and the scrubber drew the
-			// television's, so every fix to the segmented drawing landed on a copy this
-			// never renders. Nothing could say so: only the tv copy had a tag, which
-			// left every check grading the file the fix was applied to rather than the
-			// thing on screen.
-			mount(player())
-
 			onNodeWithTag(CHAPTER_BAR_TAG).assertExists()
 			onNodeWithTag(TV_PROGRESS_TAG).assertDoesNotExist()
 		}
@@ -254,19 +242,23 @@ abstract class VideoChromeGate {
 		settle()
 	}
 
+	// access-and-input/double-tap
 	@Test
-	fun aDoubleTapInTheMiddleTogglesFullscreenBothWays() =
+	fun aDoubleTapTogglesFullscreenBothWaysWithoutTogglingPlayback() =
 		runComposeUiTest {
 			// It called setFullscreen(true). Going in worked and the gesture every
 			// viewer uses to come back out did nothing, on every touch build.
 			val player: NMVideoPlayer = player()
 			mount(player, FormFactor.Phone)
 
+			val before = player.state().playState
 			doubleTapZone(CENTRE_X, MIDDLE_Y)
 			assertEquals(FullscreenState.ON, player.fullscreen())
+			assertEquals(before, player.state().playState)
 
 			doubleTapZone(CENTRE_X, MIDDLE_Y)
 			assertEquals(FullscreenState.OFF, player.fullscreen())
+			assertEquals(before, player.state().playState)
 		}
 
 	@Test

@@ -109,11 +109,15 @@ class MenuNavigationTest {
 		assertEquals("settings", main.expandedTrigger)
 	}
 
+	// access-and-input/submenu
 	@Test
-	fun openingASubMenuNamesItAndStaysOpen() {
+	fun switchingSubmenusLeavesOnlyTheSecondTriggerExpanded() {
 		val state: MenuOpenState = MenuOpenState().openedSub("audio", trigger = "audio")
 
 		assertTrue(state.open)
 		assertEquals("audio", state.subMenu)
+		assertEquals("audio", state.expandedTrigger)
+		val subtitles = state.openedSub("subtitles", trigger = "subs")
+		assertEquals(MenuOpenState(open = true, subMenu = "subtitles", expandedTrigger = "subs"), subtitles)
 	}
 }
