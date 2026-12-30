@@ -137,14 +137,19 @@ abstract class MiniPlayerGate {
 			}
 		}
 
+	// queue/remove-title
 	@Test
-	fun andSaysSoWhenNothingIs() =
+	fun clearingTheTrackRemovesItsTitleAndArtist() =
 		runComposeUiTest {
-			// A row with an empty line reads as something that failed to load. The
-			// honest answer is that there is nothing.
-			render(MusicChromeState())
+			val state = mutableStateOf(MusicChromeState(track = MusicTrack(title = TITLE, artist = ARTIST)))
+			setContent { MiniPlayer(state.value, commands, strings = strings) }
+			onNodeWithText(TITLE).assertIsDisplayed()
+			onNodeWithText(ARTIST).assertIsDisplayed()
 
-			onNodeWithText(strings.nothingPlaying).assertExists()
+			runOnIdle { state.value = MusicChromeState() }
+
+			onNodeWithText(TITLE).assertDoesNotExist()
+			onNodeWithText(strings.nothingPlaying).assertIsDisplayed()
 			onNodeWithTag(ARTIST_TAG).assertDoesNotExist()
 		}
 
