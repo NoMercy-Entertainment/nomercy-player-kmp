@@ -302,7 +302,7 @@ public struct WatchControlsOverlay<Player: VideoChromePlayer>: View {
             Button { player.setMuted(!player.isMuted) } label: {
                 PlayerGlyph(model.volumeIcon)
             }
-            .accessibilityLabel(strings.mute)
+            .accessibilityLabel(strings.muteLabel(isMuted: player.isMuted))
 
         case .aspectRatio:
             Button { player.setAspectRatio(model.nextAspect) } label: {

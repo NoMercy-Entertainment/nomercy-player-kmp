@@ -24,6 +24,17 @@ final class ControlsOverlayTests: XCTestCase {
         return (player, visibility, ControlsIntents(player: player, visibility: visibility))
     }
 
+    func testMuteLabelNamesTheAvailableAction() {
+        var strings = VideoChromeStrings()
+        XCTAssertEqual(strings.muteLabel(isMuted: false), "Mute")
+        XCTAssertEqual(strings.muteLabel(isMuted: true), "Unmute")
+
+        strings.mute = "Couper le son"
+        strings.unmute = "Rétablir le son"
+        XCTAssertEqual(strings.muteLabel(isMuted: false), "Couper le son")
+        XCTAssertEqual(strings.muteLabel(isMuted: true), "Rétablir le son")
+    }
+
     func testThePlayButtonReachesTheEngine() {
         let (player, _, intents) = made()
 

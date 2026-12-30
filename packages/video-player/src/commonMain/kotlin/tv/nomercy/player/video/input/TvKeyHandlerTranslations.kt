@@ -130,7 +130,7 @@ public object TvKeyHandlerTranslations {
 			"plugin.tv-key-handler.seek.green" to "+60s",
 			"plugin.tv-key-handler.seek.yellow" to "+90s",
 			"plugin.tv-key-handler.seek.blue" to "+120s",
-			"plugin.tv-key-handler.aspectRatio.cycled" to "Relació d\\\\\\\\\\\\\\'aspecte",
+			"plugin.tv-key-handler.aspectRatio.cycled" to "Relació d'aspecte",
 			"plugin.tv-key-handler.bookmark.added" to "Marcador afegit",
 		)
 
@@ -157,7 +157,7 @@ public object TvKeyHandlerTranslations {
 			"plugin.tv-key-handler.seek.yellow" to "+90s",
 			"plugin.tv-key-handler.seek.blue" to "+120s",
 			"plugin.tv-key-handler.aspectRatio.cycled" to "Cymhareb agwedd",
-			"plugin.tv-key-handler.bookmark.added" to "Nod tudalen wedi\\'i ychwanegu",
+			"plugin.tv-key-handler.bookmark.added" to "Nod tudalen wedi'i ychwanegu",
 		)
 
 	private fun DA(): Map<String, String> =
@@ -286,7 +286,7 @@ public object TvKeyHandlerTranslations {
 			"plugin.tv-key-handler.seek.green" to "+60s",
 			"plugin.tv-key-handler.seek.yellow" to "+90s",
 			"plugin.tv-key-handler.seek.blue" to "+120s",
-			"plugin.tv-key-handler.aspectRatio.cycled" to "Rapport d\\\\\\\\\\\\\\'aspect",
+			"plugin.tv-key-handler.aspectRatio.cycled" to "Rapport d'aspect",
 			"plugin.tv-key-handler.bookmark.added" to "Signet ajouté",
 		)
 
@@ -429,7 +429,7 @@ public object TvKeyHandlerTranslations {
 			"plugin.tv-key-handler.seek.green" to "+60s",
 			"plugin.tv-key-handler.seek.yellow" to "+90s",
 			"plugin.tv-key-handler.seek.blue" to "+120s",
-			"plugin.tv-key-handler.aspectRatio.cycled" to "Rapporto d\\\\\\\\\\\\\\'aspetto",
+			"plugin.tv-key-handler.aspectRatio.cycled" to "Rapporto d'aspetto",
 			"plugin.tv-key-handler.bookmark.added" to "Segnalibro aggiunto",
 		)
 

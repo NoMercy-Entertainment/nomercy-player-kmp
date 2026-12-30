@@ -93,7 +93,6 @@ public fun tvChromeStrings(
 	fun tip(name: String): String = ChromeTranslations.get(locale, "plugin.desktop-ui.tooltip.$name", seekStep)
 
 	val actions = tip("play")
-	val sound = tip("mute")
 	return TvChromeStrings(
 		play = actions.substringBefore(" / "),
 		pause = actions.substringAfter(" / "),
@@ -106,8 +105,8 @@ public fun tvChromeStrings(
 		seekForward = tip("seekForward"),
 		chapterBack = tip("chapterPrev"),
 		chapterForward = tip("chapterNext"),
-		mute = sound.substringBefore(" / "),
-		unmute = sound.substringAfter(" / "),
+		mute = tip("mute"),
+		unmute = tip("unmute"),
 		aspectRatio = tip("aspectRatio"),
 		theater = tip("theater"),
 		pictureInPicture = tip("pip"),
