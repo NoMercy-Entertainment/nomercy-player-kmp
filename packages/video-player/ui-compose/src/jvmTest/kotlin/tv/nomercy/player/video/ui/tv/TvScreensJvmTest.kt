@@ -259,8 +259,17 @@ internal fun ComposeUiTest.capture(
 ) {
 	waitForIdle()
 	if (focused != null) onNodeWithContentDescription(focused).assertIsFocused()
+	captureFrame(name, Size(1280f, 720f))
+}
+
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.captureFrame(
+	name: String,
+	size: Size,
+) {
 	val bitmap = onRoot().captureToImage().asSkiaBitmap()
-	assertEquals(1280, bitmap.width)
+	assertEquals(size.width.toInt(), bitmap.width)
+	assertEquals(size.height.toInt(), bitmap.height)
 	val folder = File(System.getProperty("tv.screens", "build/screenshots/tv"))
 	assertTrue(folder.isDirectory || folder.mkdirs())
 	Image.makeFromBitmap(bitmap).use { image ->

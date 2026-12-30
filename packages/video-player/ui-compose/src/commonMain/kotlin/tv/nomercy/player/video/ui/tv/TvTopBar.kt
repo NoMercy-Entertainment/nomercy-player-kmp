@@ -55,24 +55,24 @@ public fun TvTopBar(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		if (scene != null && TvPart.SETTINGS in screens.order) {
-			TvIconButton(FluentIcons.Settings, strings.settings, { onOpen(TvDialog.Settings) })
+			TvIconButton(FluentIcons.Settings, strings.settings, { onOpen(TvDialog.Settings) }, topSkipLink())
 		}
 		if (scene != null && LocalTvFeedback.current.hasNext) {
-			TvIconButton(FluentIcons.Next, strings.next, scene.controller.callbacks::next)
+			val link = topSkipLink(first = TvPart.SETTINGS !in screens.order)
+			TvIconButton(FluentIcons.Next, strings.next, scene.controller.callbacks::next, link)
 		}
 		if (scene == null) {
 			TvIconButton(FluentIcons.Playlist, strings.episodes, { onOpen(TvDialog.Episodes) })
 			TvIconButton(FluentIcons.Subtitles, strings.subtitles, { onOpen(TvDialog.Subtitle) })
 		}
 		Spacer(Modifier.weight(1f))
-		TitleBlock(item, strings, Modifier.fillMaxWidth(TITLE_WIDTH))
+		TitleBlock(item, Modifier.fillMaxWidth(TITLE_WIDTH))
 	}
 }
 
 @Composable
 internal fun TitleBlock(
 	item: TvChromeItem?,
-	strings: TvChromeStrings,
 	modifier: Modifier,
 ) {
 	Column(
@@ -80,7 +80,10 @@ internal fun TitleBlock(
 		verticalArrangement = Arrangement.Center,
 		horizontalAlignment = Alignment.End,
 	) {
-		BasicText(showTitle(item, strings.loading), style = tvTheme.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		val title = showTitle(item, "")
+		if (title.isNotBlank()) {
+			BasicText(title, style = tvTheme.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		}
 		val subtitle = episodeLabel(item)
 		if (subtitle.isNotBlank()) {
 			BasicText(subtitle, style = tvTheme.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)

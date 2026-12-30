@@ -34,8 +34,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import tv.nomercy.player.ui.FluentIcons
 import tv.nomercy.player.video.NMVideoPlayer
+import tv.nomercy.player.video.tv.TvChromeUi
+import tv.nomercy.player.video.tv.TvDialog
 import tv.nomercy.player.video.ui.chrome.AutoSkipPreference
 import tv.nomercy.player.video.ui.chrome.ChromeCommands
+import tv.nomercy.player.video.ui.chrome.ChromeMessage
 import tv.nomercy.player.video.ui.chrome.ChromeState
 import tv.nomercy.player.video.ui.chrome.ClockPreference
 import tv.nomercy.player.video.ui.chrome.ERROR_CODE_TAG
@@ -53,12 +56,16 @@ internal fun tvCommands(scene: TvScene): ChromeCommands? {
 }
 
 @Composable
-internal fun playerFeedback(scene: TvScene): ChromeState {
+internal fun playerFeedback(
+	scene: TvScene,
+	ui: TvChromeUi,
+): ChromeState {
 	val player = scene.player ?: return remember { ChromeState() }
 	val error = rememberPlayerError(player)
 	if (player !is NMVideoPlayer) return ChromeState(error = error)
 	val notice = rememberChromeMessage(player, scene.strings)
-	val feedback = rememberChromeState(player, notice?.text, error)
+	val text = notice?.takeUnless { ui.menuReady && it.kind == ChromeMessage.Kind.Feedback }?.text
+	val feedback = rememberChromeState(player, text, error)
 	var previous by remember(player) { mutableStateOf(feedback.volume to feedback.muted) }
 	LaunchedEffect(feedback.volume, feedback.muted) {
 		val now = feedback.volume to feedback.muted
@@ -66,6 +73,21 @@ internal fun playerFeedback(scene: TvScene): ChromeState {
 		previous = now
 	}
 	return feedback
+}
+
+private val TvChromeUi.menuReady: Boolean
+	get() = preScreenVisible || dialog != TvDialog.None
+
+internal fun ChromeState.waitFeedback(
+	ui: TvChromeUi,
+	strings: TvChromeStrings,
+): ChromeState {
+	val waiting = message == strings.loading || message == strings.buffering
+	return when {
+		ui.menuReady && waiting -> copy(message = null)
+		!ui.menuReady && buffering && message == null -> copy(message = strings.buffering)
+		else -> this
+	}
 }
 
 @Composable

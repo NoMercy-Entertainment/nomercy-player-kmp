@@ -68,6 +68,7 @@ public fun MiniPlayer(
 				modifier =
 					Modifier
 						.weight(1f)
+						.musicRemote()
 						.clickable(onClick = onExpand)
 						.semantics { contentDescription = strings.expand },
 				verticalAlignment = Alignment.CenterVertically,

@@ -10,6 +10,7 @@ package tv.nomercy.player.music.ui
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import tv.nomercy.player.core.controllers.SKIP_SECONDS
 import tv.nomercy.player.core.player.RepeatState
 import tv.nomercy.player.core.player.ShuffleState
 import tv.nomercy.player.music.NMMusicPlayer
@@ -63,10 +64,15 @@ public fun musicCommandsOf(
 // Every call is launched because half the player's transport suspends and a
 // button press does not. The scope is the caller's, so the coroutines go when
 // the screen goes.
+internal fun MusicCommands.seekStep(): Double =
+	if (this is PlayerMusicCommands) seekStep else SKIP_SECONDS
+
 private class PlayerMusicCommands(
 	private val player: NMMusicPlayer,
 	private val scope: CoroutineScope,
 ) : MusicCommands {
+	val seekStep: Double get() = player.stateFlow.value.seekStep
+
 	fun togglePlayback() {
 		scope.launch { player.togglePlayback() }
 	}

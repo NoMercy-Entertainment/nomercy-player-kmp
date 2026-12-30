@@ -66,6 +66,7 @@ public fun MusicScrubber(
 					.fillMaxWidth()
 					.height(TOUCH_HEIGHT)
 					.testTag(SCRUBBER_TAG)
+					.remoteScrub(state, commands)
 					// The whole strip is the target rather than the few pixels the
 					// bar is drawn in. The drawn height is a design decision; the
 					// reachable height is not.

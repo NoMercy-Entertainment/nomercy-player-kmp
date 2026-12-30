@@ -44,9 +44,13 @@ import kotlin.test.assertTrue
 
 internal class ScreenTransport : TvChromeCallbacks {
 	var playing = false
+	var plays = 0
+	var advances = 0
+	var exits = 0
 	var position = 0f
 
 	override fun play() {
+		plays++
 		playing = true
 	}
 
@@ -66,9 +70,13 @@ internal class ScreenTransport : TvChromeCallbacks {
 
 	override fun restart() = Unit
 
-	override fun next() = Unit
+	override fun next() {
+		advances++
+	}
 
-	override fun exitPlayer() = Unit
+	override fun exitPlayer() {
+		exits++
+	}
 }
 
 internal class ScreenFixture {

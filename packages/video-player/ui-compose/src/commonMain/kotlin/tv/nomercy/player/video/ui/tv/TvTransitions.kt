@@ -57,7 +57,6 @@ internal fun TvPicture(
 		if (shrink > 0f && screens.usesDefault(TvPart.TOP_BAR)) {
 			TitleBlock(
 				scene.content.item,
-				scene.strings,
 				Modifier
 					.align(Alignment.TopEnd)
 					.tvSafeArea()
