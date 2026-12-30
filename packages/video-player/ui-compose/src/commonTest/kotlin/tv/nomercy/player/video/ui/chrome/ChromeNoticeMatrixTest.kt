@@ -9,6 +9,7 @@
 package tv.nomercy.player.video.ui.chrome
 
 import kotlinx.coroutines.test.runTest
+import tv.nomercy.player.core.device.ReasonCode
 import tv.nomercy.player.core.errors.ErrorScope
 import tv.nomercy.player.core.errors.ScopeKind
 import tv.nomercy.player.core.errors.Severity
@@ -539,14 +540,18 @@ class ChromeNoticeMatrixTest {
 			assertEquals(ChromeMessage(strings.loading, ChromeMessage.Kind.Feedback), rig.channel.message)
 		}
 
+	// errors/latest
 	@Test
-	fun failure13_aSecondErrorStillShowsAFailure() =
+	fun aSecondFailureReplacesTheFirstExplanation() =
 		runTest {
 			val rig = rig(PlayerPhase.PLAYING).failed()
+			val first = rig.channel.message
+			val second = fatal().copy(reason = ReasonCode.SOURCE_CORRUPT)
 
-			rig.player.emit(CoreEvents.Error, fatal())
+			rig.player.emit(CoreEvents.Error, second)
 
-			rig.stillFailed()
+			assertNotEquals(first, rig.channel.message)
+			assertEquals(ChromeMessage(rig.player.errorText(second), ChromeMessage.Kind.Failure), rig.channel.message)
 		}
 
 	@Test

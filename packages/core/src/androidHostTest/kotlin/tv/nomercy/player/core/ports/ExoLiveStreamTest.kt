@@ -36,12 +36,13 @@ private fun playlist(
 	type: String,
 	ended: Boolean,
 	segments: Int,
+	sequence: Int,
 ): String =
 	listOfNotNull(
 		"#EXTM3U",
 		"#EXT-X-VERSION:3",
 		"#EXT-X-TARGETDURATION:2",
-		"#EXT-X-MEDIA-SEQUENCE:0",
+		"#EXT-X-MEDIA-SEQUENCE:$sequence",
 		type.takeIf { it.isNotEmpty() }?.let { "#EXT-X-PLAYLIST-TYPE:$it" },
 		(0 until segments).joinToString("\n") { index -> "#EXTINF:2.0,\nseg$index.ts" },
 		"#EXT-X-ENDLIST".takeIf { ended },
@@ -80,13 +81,15 @@ class ExoLiveStreamTest {
 		assertEquals(listOf(true, false), said)
 	}
 
+	// line/playlist-duration
 	@Test
-	fun aLengthThatChangesAfterTheTitleOpenedIsSaid() {
+	fun aRecordingCountsOnlyItsOwnSegmentsAsItGrowsFromALateSequence() {
 		type = "EVENT"
 		val lengths: MutableList<Double> = mutableListOf()
 		video.on(CanonicalBackendEvent.DURATION_CHANGE) { lengths += video.duration() }
-		load()
+		load(sequence = 528)
 		assertTrue(idleUntil { video.duration() > 0.0 })
+		assertEquals(6.0, video.duration())
 
 		segments = 6
 
@@ -180,12 +183,12 @@ class ExoLiveStreamTest {
 
 	private fun failure(code: Int): PlaybackException = PlaybackException(null, null, code)
 
-	private fun load() {
+	private fun load(sequence: Int = 0) {
 		server.dispatcher =
 			object : Dispatcher() {
 				override fun dispatch(request: RecordedRequest): MockResponse =
 					if (request.path.orEmpty().endsWith(".m3u8")) {
-						MockResponse().setBody(playlist(type, ended, segments))
+						MockResponse().setBody(playlist(type, ended, segments, sequence))
 					} else {
 						MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
 					}

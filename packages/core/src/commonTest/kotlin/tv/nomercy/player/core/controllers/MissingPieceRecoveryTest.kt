@@ -8,6 +8,7 @@
 
 package tv.nomercy.player.core.controllers
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** A piece of a finished source that is not there is stepped over, and three in a row end the item. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MissingPieceRecoveryTest {
 	private val backend = FakeMediaBackend()
 	private val errors: MutableList<PlayerErrorEvent> = mutableListOf()
@@ -53,12 +55,16 @@ class MissingPieceRecoveryTest {
 		runCurrent()
 	}
 
+	// errors/recoverable-stream
 	@Test
 	fun aPieceThatIsNotThereIsSteppedOverAndTold() =
 		runTest {
-			loaded()
+			val player = loaded()
+			val failed = mutableListOf<String>()
+			player.on(CoreEvents.ItemFailed) { failed += it.item.id }
 			lose(20.0, 26.0)
 
+			assertEquals(emptyList(), failed)
 			assertEquals(26_000L, backend.loadedOptions.last().startPositionMs)
 			assertEquals(listOf(MEDIA_ABSENT), warnings.map { it.code })
 			assertEquals(ReasonCode.SOURCE_MISSING, warnings.single().reason)

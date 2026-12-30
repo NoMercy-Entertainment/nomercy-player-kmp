@@ -30,6 +30,21 @@ class LineRateTest {
 		(fromMs + 100..untilMs step 100).forEach { nowMs -> line.received(bytesPerStep, nowMs) }
 	}
 
+	// line/parallel-estimate
+	@Test
+	fun overlappingSoundAndVideoCountAllBytesAndOnlyOneSecondOfElapsedTime() {
+		line.started(0)
+		line.received(200_000, 400)
+		line.started(400)
+		line.received(50_000, 600)
+		line.ended()
+		line.received(350_000, 1_000)
+		line.ended()
+
+		assertEquals(4_800_000L, line.bitrate)
+		assertFalse(line.isTooSlowFor(fullHd.copy(bitrate = 2_000_000), 1_000))
+	}
+
 	@Test
 	fun aRetryCannotSpendAnotherCancellationUntilASmallerPieceArrives() {
 		val pieces = PieceCancellations()
