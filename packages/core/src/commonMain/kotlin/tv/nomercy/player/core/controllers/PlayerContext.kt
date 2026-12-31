@@ -299,7 +299,7 @@ public class PlayerContext(
 	public var loadedItem: PlaylistItem? = null
 		private set
 
-	private var loadingItem: PlaylistItem? = null
+	internal var loadingItem: PlaylistItem? = null
 
 	// A title that never played fails without a pause.
 	internal var playedItemId: String? = null
@@ -426,7 +426,7 @@ public class PlayerContext(
 	}
 
 	// A load a newer one replaced is no failed start of its item, and after a source of an offer another one may follow.
-	private fun reportItemFailed(
+	internal fun reportItemFailed(
 		item: PlaylistItem,
 		cause: Throwable,
 		turn: LoadTurn,
@@ -713,8 +713,25 @@ private suspend fun PlayerContext.acceptedLoad(
 	isLoadRefused = true
 	val reason = decision.reason ?: PreventReason.ListenerPrevented
 	emit(CoreEvents.LoadPrevented, LoadPreventedPayload(reason, decision.cause))
+	// Nobody refused this item: a listener took too long, so it failed to start.
+	if (reason == PreventReason.DelayTimeout) {
+		// The engine can still hold the item before this one.
+		loadingItem = item
+		try {
+			reportItemFailed(item, heldLoadError(item), turn)
+		} finally {
+			loadingItem = null
+		}
+	}
 	return null
 }
+
+private fun PlayerContext.heldLoadError(item: PlaylistItem): PlayerError =
+	mediaFormatError(
+		CoreErrorCodes.LOAD_FAILED,
+		"A beforeLoad listener held the load past the $beforeEventTimeoutMs ms limit.",
+		mapOf("id" to item.id),
+	)
 
 // A player error from the engine already has its own code; anything else is a failed load.
 private fun thrownByLoad(
