@@ -106,7 +106,10 @@ public class PlayerContext(
 	public suspend fun <T> dispatchBefore(
 		key: EventKey<BeforeEvent<T>>,
 		data: T,
-	): BeforeDispatchResult<T> = emitter.dispatchBefore(key, data)
+	): BeforeDispatchResult<T> = emitter.dispatchBefore(key, data, beforeEventTimeoutMs)
+
+	// How long the listeners of one before-event may hold it. Set from PlayerConfig at setup.
+	internal var beforeEventTimeoutMs: Long = EventEmitter.DEFAULT_BEFORE_TIMEOUT_MS
 
 	public fun dispatching(): List<String> = emitter.dispatching()
 

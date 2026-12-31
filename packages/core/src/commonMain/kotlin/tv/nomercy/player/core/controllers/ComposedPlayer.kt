@@ -613,6 +613,7 @@ public open class ComposedPlayer(
 		config.preloadStrategy?.let(::setPreloadStrategy)
 		config.transitionStrategy?.let(::setTransitionStrategy)
 		context.mutationGuards = config.mutationGuards
+		context.beforeEventTimeoutMs = config.beforeEventTimeoutMs
 		adoptSubsystems(config)
 		context.advisories = plugins::advisories
 		activity = ActivityController(context, playerScope, config.inactivityMs)
